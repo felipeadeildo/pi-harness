@@ -129,7 +129,7 @@ function lineTarget(command: string): CallDescriptor {
 	return { summary: line, levels: [...new Set([...start, line])] };
 }
 
-/** The whole call, as an always yes remembers it when the call is not a line of several commands. */
+/** The call as one rule: its own levels, the last one exact. */
 export function wholeCall(target: CallDescriptor): Rememberable {
 	return { levels: target.levels, exact: true };
 }
