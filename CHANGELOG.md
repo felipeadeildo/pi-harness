@@ -2,6 +2,18 @@
 
 Every `@adeildo/` package in this repository shares one version, one tag and this changelog. The entries below 4.0.0 are from before, when `pi-ask-permission` was the only package.
 
+## [7.2.0](https://github.com/felipeadeildo/pi-harness/compare/v7.1.1...v7.2.0) (2026-11-29)
+
+
+### Features
+
+* **web:** OpenAI answers when Exa misses, and a classifier judges what missed ([#497](https://github.com/felipeadeildo/pi-harness/issues/497)) ([16f313e](https://github.com/felipeadeildo/pi-harness/commit/16f313e437bff8f062d0fbae615bce97449fa948))
+
+
+### Bug Fixes
+
+* **remote:** the bridge announces the version of the daemon it starts ([#498](https://github.com/felipeadeildo/pi-harness/issues/498)) ([3a1c07d](https://github.com/felipeadeildo/pi-harness/commit/3a1c07dbb6dfc1eb82cbf9c498031c72adcebe20))
+
 ## [7.1.1](https://github.com/felipeadeildo/pi-harness/compare/v7.1.0...v7.1.1) (2026-11-29)
 
 An always yes now covers the command you gave it and nothing after it. Before this release, one for `cd /repo` or for `pnpm` also ran the rest of a line that started with it, such as `cd /repo && rm -rf ~`. Run `pi update` to get it: this release needs pi 1.6.1 or newer, and on pi 1.6.0 `/harness setup` fails.
