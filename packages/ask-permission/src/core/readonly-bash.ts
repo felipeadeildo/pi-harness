@@ -236,52 +236,83 @@ function safeXxd(args: string[]): boolean {
 	return files <= 1;
 }
 
+export interface ShellWord {
+	text: string;
+	/** Bash reads it as written: not a glob, and no `$NAME` left that nothing here could resolve. */
+	literal: boolean;
+}
+
+export interface ShellCommand {
+	words: ShellWord[];
+	onlyReads: boolean;
+}
+
 // A classifier, not a sandbox: names are matched as written.
 export function isReadOnlyCommand(command: string, env: NodeJS.ProcessEnv = process.env): boolean {
-	if (env.BASH_ENV) return false;
-	if (hasCommandSubstitution(command)) return false;
+	return commandsOf(command, env)?.every((one) => one.onlyReads) ?? false;
+}
 
-	const normalized = normalizeCommand(command);
-	if (normalized === undefined) return false;
+/** The simple commands of a line, as the read-only check reads them. Undefined for a line it cannot
+ * read whole: a substitution, a subshell, a group, or a redirect into a file. */
+export function commandsOf(
+	command: string,
+	env: NodeJS.ProcessEnv = process.env,
+): ShellCommand[] | undefined {
+	const tokens = tokensOf(command, env);
+	if (tokens === undefined) return undefined;
 
-	let tokens: ParseEntry[];
-	try {
-		tokens = parse(normalized);
-	} catch {
-		return false;
-	}
+	const commands: ShellCommand[] = [];
+	let words: ShellWord[] = [];
+	const end = () => {
+		if (words.length > 0)
+			commands.push({ words, onlyReads: isReadOnlySegment(textOf(words), env) });
+		words = [];
+	};
 
-	// Assignments first: they give up on any loop, so the loops expand the same either way.
-	const expanded = expandLoops(expandAssignments(tokens, env));
-	if (expanded === undefined) return false;
-	tokens = expanded;
-
-	let segment: string[] = [];
 	for (let index = 0; index < tokens.length; index++) {
 		const token = tokens[index];
 		if (token === undefined) continue;
 		if (typeof token === "string") {
-			segment.push(token);
+			words.push({ text: token, literal: !token.includes(REFERENCE) });
 			continue;
 		}
 		if ("comment" in token) continue;
 		if (token.op === "glob") {
-			segment.push(token.pattern);
+			words.push({ text: token.pattern, literal: false });
 			continue;
 		}
 
 		const consumed = safeRedirect(tokens, index);
 		if (consumed !== undefined) {
 			index += consumed;
-			dropFileDescriptor(segment);
+			dropFileDescriptor(words);
 			continue;
 		}
 
-		if (!SEPARATORS.has(token.op)) return false;
-		if (!isReadOnlySegment(segment, env)) return false;
-		segment = [];
+		if (!SEPARATORS.has(token.op)) return undefined;
+		end();
 	}
-	return isReadOnlySegment(segment, env);
+	end();
+	return commands;
+}
+
+function textOf(words: readonly ShellWord[]): string[] {
+	return words.map((word) => word.text);
+}
+
+// Assignments first: they give up on any loop, so the loops expand the same either way.
+function tokensOf(command: string, env: NodeJS.ProcessEnv): ParseEntry[] | undefined {
+	if (env.BASH_ENV) return undefined;
+	if (hasCommandSubstitution(command)) return undefined;
+
+	const normalized = normalizeCommand(command);
+	if (normalized === undefined) return undefined;
+
+	try {
+		return expandLoops(expandAssignments(parse(normalized), env));
+	} catch {
+		return undefined;
+	}
 }
 
 // A reference the classifier cannot see is not a literal: `cat$f` must not read as `cat`.
@@ -613,24 +644,11 @@ export function commandWords(
 	command: string,
 	env: NodeJS.ProcessEnv = process.env,
 ): string[] | undefined {
-	if (env.BASH_ENV) return undefined;
-	if (hasCommandSubstitution(command)) return undefined;
-
-	const normalized = normalizeCommand(command);
-	if (normalized === undefined) return undefined;
-
-	let tokens: ParseEntry[];
-	try {
-		tokens = parse(normalized);
-	} catch {
-		return undefined;
-	}
-
-	const expanded = expandLoops(expandAssignments(tokens, env));
-	if (expanded === undefined) return undefined;
+	const tokens = tokensOf(command, env);
+	if (tokens === undefined) return undefined;
 
 	const words: string[] = [];
-	for (const token of expanded) {
+	for (const token of tokens) {
 		const word = wordsOf(token);
 		if (word === undefined) continue;
 		if (word.includes(REFERENCE)) return undefined;
@@ -763,8 +781,9 @@ function safeRedirect(tokens: ParseEntry[], index: number): number | undefined {
 }
 
 // `ls 2>/dev/null` parses the descriptor as a plain word before the operator.
-function dropFileDescriptor(segment: string[]): void {
-	if (segment.at(-1) === "1" || segment.at(-1) === "2") segment.pop();
+function dropFileDescriptor(words: ShellWord[]): void {
+	const last = words.at(-1)?.text;
+	if (last === "1" || last === "2") words.pop();
 }
 
 function isReadOnlySegment(words: string[], env: NodeJS.ProcessEnv): boolean {

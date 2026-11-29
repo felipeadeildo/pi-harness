@@ -11,7 +11,8 @@ export interface FolderOffer extends FolderChoices {
 export interface DialogAnswer {
 	decision: "allow" | "deny";
 	note?: string;
-	remember?: string;
+	/** Each one an always yes on its own. */
+	remember?: string[];
 	scope?: Scope;
 	open?: { path: string; access: Access; scope: Scope };
 	/** Who answered, when the question went through a provider that says so. */

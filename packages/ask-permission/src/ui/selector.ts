@@ -3,7 +3,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 import { type Scope, SCOPE_LABEL, SCOPES } from "#core/always-yes.ts";
 import type { DialogAnswer, FolderOffer } from "#core/answer.ts";
-import type { CallDescriptor } from "#core/tools.ts";
+import { type CallDescriptor, type Rememberable, wholeCall } from "#core/tools.ts";
 import { fallbackChoices } from "#ui/decision-options.ts";
 
 export async function askViaSelector(
@@ -11,6 +11,7 @@ export async function askViaSelector(
 	toolName: string,
 	target: CallDescriptor,
 	offer?: FolderOffer,
+	always: Rememberable[] = [wholeCall(target)],
 ): Promise<DialogAnswer> {
 	const choices = fallbackChoices(offer);
 	const labels = choices.map((option) => `${option.key}. ${option.label}`);
@@ -30,16 +31,15 @@ export async function askViaSelector(
 			? { path: folder, access: offer.access, scope: "session" as const }
 			: undefined;
 
-	let remember: string | undefined;
+	let remember: string[] | undefined;
 	let scope: Scope | undefined;
 	if (option.always) {
-		if (target.levels.length === 1) {
-			remember = target.levels[0];
-		} else {
-			const level = await ctx.ui.select("Always yes for...", target.levels);
-			if (!level) return { decision: "deny" };
-			remember = level;
-		}
+		// One pick here: the questions' dialog is the one that keeps several commands of a line.
+		const levels = [...new Set(always.flatMap((one) => one.levels))];
+		const level =
+			levels.length === 1 ? levels[0] : await ctx.ui.select("Always yes for...", levels);
+		if (!level) return { decision: "deny" };
+		remember = [level];
 
 		const scopeLabels = SCOPES.map((candidate) => SCOPE_LABEL[candidate]);
 		const picked = await ctx.ui.select("Remember for...", scopeLabels);

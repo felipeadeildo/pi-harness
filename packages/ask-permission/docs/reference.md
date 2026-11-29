@@ -61,7 +61,7 @@ A malformed value falls back and says what it dropped, so a typo never lets more
 The first step that answers wins.
 
 1. **Protected**: a call that reaches an entry of the kit's protected list asks you, in every mode but `full`. Nothing below can approve it, not an always yes, the `edits` mode or the judge, and the dialog names the entry. A path matches itself and everything under it, after `~` and symlinks. A command's words match a path, a `host:port` and a program's name. The list starts empty: the remote adds its key, its socket, its port and `pi-remote`.
-2. **Always yes** matches the tool and level: run it.
+2. **Always yes** matches the tool and level: run it. A shell line of one command matches by its program, its program and first argument, or its exact text; a line of several matches here only by its exact text.
 3. **Codemode**: `codemode` and `tool_search` themselves run. Every call inside is decided on its own.
 4. **Workspace**: a call outside `workspace.roots` asks you, or is blocked with this session's outside set to `deny`. Nothing below can approve it. The call goes on with `allow`, or when every path it reaches is in a folder you opened.
 5. **MCP**: the policy of the server. `deny` blocks, `allow` runs, `ask` asks, and `trust hints` decides nothing here.
@@ -69,16 +69,18 @@ The first step that answers wins.
 7. **Mode**: `full` runs it, `edits` and `judge` run an edit.
 8. **Allow list**: the tool is in `allow`, run it.
 9. **Read-only bash**: the command only reads, and its paths can be read, run it.
-10. **Judge**, in the `judge` mode: a confident yes runs it, a confident no blocks it.
-11. **No UI**: `noUI` decides.
-12. **Edit check**: an `edit` that cannot apply is blocked with pi's own error, so you never approve a failure.
-13. **You**, in the dialog.
+10. **Always yes, command by command**: each command of the line only reads, as in the step above, or has an always yes of its own, run it.
+11. **Judge**, in the `judge` mode: a confident yes runs it, a confident no blocks it.
+12. **No UI**: `noUI` decides.
+13. **Edit check**: an `edit` that cannot apply is blocked with pi's own error, so you never approve a failure.
+14. **You**, in the dialog.
 
 The judge answers three questions: a verdict, how reversible the call is, and whether it touches secrets. Code combines them into `risk = 0.6 × reversibility + 0.4 × sensitive` and approves only when the verdict is `allow`, confidence clears `thresholds.allow`, and risk is at most `riskCeiling`. The judge treats the tool call as data, so a command cannot talk its way past the policy or `alwaysAsk`.
 
 ## Limits
 
-- Always yes matches text. `cd /repo && pnpm test` offers `cd`, `cd /repo`, and the whole line, not `pnpm test`.
+- Always yes matches text, after the shell's quotes: `pnpm test` does not cover `pnpm run test`. A line with a subshell, a `$(...)` or a redirect into a file is not split into commands, and only its exact text covers it. A program's name does not cover a command behind an assignment either, as in `NODE_OPTIONS=... npm test`, since the assignment changes what runs.
+- A `cd` reaches the folder it enters, and a bare one reaches home; `cd -`, or a name `CDPATH` would look up, reaches a folder nothing can tell. A relative path after a `cd` is still read from the session's folder.
 - A bash path hidden behind `$HOME`, `$SECRET`, or `"$@"` counts as outside in `manual` and `edits`. In `judge` the judge decides it, even when the command only reads. In `full` it runs. Redirects to `/dev/null` and the other device files stay inside.
 - The read-only check is a classifier, not a sandbox. It trusts the command name as written and does not resolve `PATH`. It refuses anything it cannot prove harmless, so a few safe commands still ask.
 - The judge is a model, and it can be wrong. It sees the tool call and your last message, so do not judge calls or messages that carry secrets you would not send to its provider.

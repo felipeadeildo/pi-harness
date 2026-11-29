@@ -17,6 +17,7 @@ import {
 	decide,
 	describeCall,
 	gateLayers,
+	rememberable,
 	type Verdict,
 } from "#core/decide.ts";
 import { judgeGate } from "#core/judge/gate.ts";
@@ -207,6 +208,7 @@ async function askInTurn(
 		diff: change?.diff,
 		reason,
 		offer: leaving ? offerFor(call) : undefined,
+		always: rememberable(call, state),
 	}).finally(() => state.typing.resume());
 
 	if (answer.decision === "deny") {
@@ -222,9 +224,10 @@ async function askInTurn(
 	if (answer.remember) {
 		// A phone's yes lasts until the session ends: a rule that outlives it needs the terminal.
 		const where = answer.by?.kind === "client" ? "session" : (answer.scope ?? "session");
-		rememberAlwaysYes(scope, state, ctx, where, call.toolName, answer.remember);
+		for (const level of answer.remember)
+			rememberAlwaysYes(scope, state, ctx, where, call.toolName, level);
 		ctx.ui.notify(
-			`${NAME}: always yes for ${call.toolName}: ${answer.remember} (${SCOPE_LABEL[where]})`,
+			`${NAME}: always yes for ${call.toolName}: ${answer.remember.join(", ")} (${SCOPE_LABEL[where]})`,
 			"info",
 		);
 	}
@@ -373,7 +376,7 @@ async function ask(
 		if (answer !== undefined) return answer;
 	}
 
-	return askViaSelector(ctx, toolName, target, extras.offer);
+	return askViaSelector(ctx, toolName, target, extras.offer, extras.always);
 }
 
 function sendNote(pi: ExtensionAPI, note: string, toolName: string): void {

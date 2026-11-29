@@ -14,6 +14,8 @@ When you pick `always yes`, the dialog asks what to remember, then for how long.
 
 The `Always yes` section of the settings counts the rules in each scope and lets you forget them.
 
+A line of several commands, like `cd /repo && npm install && npm test`, is still one question, about the whole line. `always yes` then offers the commands that asked, `npm install` and `npm test` here, never the `cd` or the commands that only read, and keeps every one you pick. The next line runs without asking when each of its commands only reads or has an always yes of its own, and the workspace check comes first: after `cd ~`, or beside a `cat ~/.ssh/id_rsa`, a remembered `npm test` still asks.
+
 ## Rules that come before the mode
 
 - **The workspace.** A call outside `workspace.roots` asks you in every mode, `full` included. `Alt+W` lets calls outside through for the rest of the session, and the status bar shows `anywhere` in red while it is on. Press it again to turn the check back on.
@@ -99,7 +101,7 @@ When calls come back as `the judge could not decide`, use `Test the judge` in th
 
 ## Limits
 
-- Always yes matches text. For `cd /repo && pnpm test`, it offers `cd`, `cd /repo` and the whole line, not `pnpm test`.
+- Always yes matches text: `pnpm test` does not cover `pnpm run test`. A line with a subshell, a `$(...)` or a redirect into a file is not split, and only its exact text covers it.
 - The read-only check is a classifier, not a sandbox. It refuses anything that it cannot prove harmless, so a few safe commands still ask.
 - The judge is a model and can be wrong. It sees the tool call and your messages, so do not let it judge calls or messages with secrets that you would not send to its provider.
 - If you need rules that never change and no person in the loop, use a sandbox instead.
