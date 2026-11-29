@@ -2,6 +2,18 @@
 
 Every `@adeildo/` package in this repository shares one version, one tag and this changelog. The entries below 4.0.0 are from before, when `pi-ask-permission` was the only package.
 
+## [7.1.1](https://github.com/felipeadeildo/pi-harness/compare/v7.1.0...v7.1.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ask-permission:** an always yes never covers a line by its start ([#493](https://github.com/felipeadeildo/pi-harness/issues/493)) ([2ccf119](https://github.com/felipeadeildo/pi-harness/commit/2ccf119a8a0bab3ee784b2f8e254135125cfb8af))
+
+
+### Dependencies
+
+* pi 1.7.0, with one setting per transcript notice ([#492](https://github.com/felipeadeildo/pi-harness/issues/492)) ([a221777](https://github.com/felipeadeildo/pi-harness/commit/a2217777beaef493ca161d11233ff09df6db1ca9))
+
 ## [7.1.0](https://github.com/felipeadeildo/pi-harness/compare/v7.0.0...v7.1.0) (2026-11-22)
 
 A ```` ```mermaid ```` block is drawn as a picture now, in the terminal and on the remote's page, in the colors of your theme, and it grows while the model writes it. Run `pi update` to get it, then `/harness setup` to turn off pi's own Mermaid art, which runs first and would take the blocks. The next pi you open replaces the remote's daemon with the new one.
