@@ -85,6 +85,8 @@ const NOTES: Record<string, string> = {
 	"claude-code-side-query-2026-09-29":
 		"only on the side queries beside a turn, so a reply is unaffected",
 	"dangerous-tool-use-2026-09-03": "travels with `safeguards`",
+	"subagent-review-2026-11-17":
+		"only on the auto mode's safety review of what a subagent did and reported, so a reply is unaffected",
 	"thinking-display-updates-2026-08-18": "streams updates to how thinking is displayed",
 	"message-threads-2026-08-12": "only used on the thread endpoints, so a reply is unaffected",
 	"thinking-binding-controls-2026-08-01": "travels with `thinking.block_binding`",
