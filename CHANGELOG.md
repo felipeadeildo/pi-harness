@@ -4,15 +4,19 @@ Every `@adeildo/` package in this repository shares one version, one tag and thi
 
 ## [7.1.1](https://github.com/felipeadeildo/pi-harness/compare/v7.1.0...v7.1.1) (2026-11-29)
 
+An always yes now covers the command you gave it and nothing after it. Before this release, one for `cd /repo` or for `pnpm` also ran the rest of a line that started with it, such as `cd /repo && rm -rf ~`. Run `pi update` to get it: this release needs pi 1.6.1 or newer, and on pi 1.6.0 `/harness setup` fails.
 
-### Bug Fixes
+### Always yes, one command at a time
 
-* **ask-permission:** an always yes never covers a line by its start ([#493](https://github.com/felipeadeildo/pi-harness/issues/493)) ([2ccf119](https://github.com/felipeadeildo/pi-harness/commit/2ccf119a8a0bab3ee784b2f8e254135125cfb8af))
+A line of several commands, like `cd /repo && npm install && npm test`, is still one question, about the whole line, and the judge still reads it once. `always yes` then offers the commands that asked, `npm install` and `npm test` here, and keeps each one you pick, never the `cd` or a command that only reads. The next line runs without asking when each of its commands only reads or has an always yes of its own, and only inside the workspace: after `cd ~`, or beside a `cat ~/.ssh/id_rsa`, a remembered `npm test` still asks. A line with a subshell, a `$(...)` or a redirect into a file is covered only by its exact text. ([#493](https://github.com/felipeadeildo/pi-harness/pull/493))
 
+The rules you already kept still work: one for a whole line covers that exact line, and one for `cd /repo` covers that command wherever it appears, but not what follows it. [@fmercille](https://github.com/fmercille) found the hole and wrote the first fix. ([#488](https://github.com/felipeadeildo/pi-harness/issues/488))
 
-### Dependencies
+### pi 1.7.0 and Claude Code 2.1.332
 
-* pi 1.7.0, with one setting per transcript notice ([#492](https://github.com/felipeadeildo/pi-harness/issues/492)) ([a221777](https://github.com/felipeadeildo/pi-harness/commit/a2217777beaef493ca161d11233ff09df6db1ca9))
+`/harness setup` lists pi's four transcript notices, cache misses, cache warming, compaction costs and reasoning drops, where pi 1.6.0 had a single switch, and turns all four on, as that switch was. When pi cannot save the full output of a long `!` command, the cut output says why, in the remote's view of another session too. ([#492](https://github.com/felipeadeildo/pi-harness/pull/492))
+
+Requests on a Claude plan go out as Claude Code 2.1.332. ([#487](https://github.com/felipeadeildo/pi-harness/pull/487))
 
 ## [7.1.0](https://github.com/felipeadeildo/pi-harness/compare/v7.0.0...v7.1.0) (2026-11-22)
 
