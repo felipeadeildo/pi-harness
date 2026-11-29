@@ -4,15 +4,21 @@ Every `@adeildo/` package in this repository shares one version, one tag and thi
 
 ## [7.2.0](https://github.com/felipeadeildo/pi-harness/compare/v7.1.1...v7.2.0) (2026-11-29)
 
+When Exa fails or misses the question, web search now goes on to OpenAI on your ChatGPT plan, and a classifier decides when a search missed. Run `pi update` to get it. Your next session moves a search routing the harness wrote before to the new one, and leaves one you changed as it is. Like 7.1.1, this release needs pi 1.6.1 or newer.
 
-### Features
+### Web search: OpenAI after Exa, and a judge
 
-* **web:** OpenAI answers when Exa misses, and a classifier judges what missed ([#497](https://github.com/felipeadeildo/pi-harness/issues/497)) ([16f313e](https://github.com/felipeadeildo/pi-harness/commit/16f313e437bff8f062d0fbae615bce97449fa948))
+We measured the searches again in November, with the providers a pi login opens. Exa and OpenAI each brought one off-topic link in 32, but OpenAI took 7.8 s where Exa took 0.43 s, so Exa stays first and OpenAI answers when it fails, finds nothing or misses. Without a Codex login, pi-web-access skips OpenAI and Keenable answers. ([#497](https://github.com/felipeadeildo/pi-harness/pull/497))
 
+- **The judge.** A classifier reads each search's answer and moves on to the next provider when nothing in it is about the question, the way DuckDuckGo reads "bun" as the blood test. It flagged none of 16 searches on Exa and adds about 0.2 s to each. The harness writes it when you have a login for one that pi-web-access calibrated, Typesafe's Jev or Cloudflare's Clef or Jev on Workers AI, and checks again each session until you do.
+- **Two more fallbacks.** `unsupported`, when a provider does not offer what the search asks for, and `domain-miss`, when none of its results is on the domains you asked for.
+- **Who pays.** OpenAI's searches come out of your Codex usage limit, and the judge's calls are billed by Typesafe or Cloudflare.
 
-### Bug Fixes
+The measurements are in [how it works](https://github.com/felipeadeildo/pi-harness/blob/main/packages/web/docs/how-it-works.md).
 
-* **remote:** the bridge announces the version of the daemon it starts ([#498](https://github.com/felipeadeildo/pi-harness/issues/498)) ([3a1c07d](https://github.com/felipeadeildo/pi-harness/commit/3a1c07dbb6dfc1eb82cbf9c498031c72adcebe20))
+### The remote from a source checkout
+
+A checkout whose version moves ahead of its build, as each release does, no longer restarts the remote's daemon every two seconds. pi says to run `bun run --cwd packages/remote build`, and the daemon keeps running until then. An install from npm was never affected. ([#498](https://github.com/felipeadeildo/pi-harness/pull/498))
 
 ## [7.1.1](https://github.com/felipeadeildo/pi-harness/compare/v7.1.0...v7.1.1) (2026-11-29)
 
