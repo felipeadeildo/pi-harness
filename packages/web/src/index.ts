@@ -7,11 +7,18 @@ import {
 	type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 
-import { applyDefaults, readDecided, webSearchConfigPath, writeDecided } from "./config.ts";
-import { ANSWER_MODELS, type AnswerModel } from "./defaults.ts";
+import {
+	type Applied,
+	applyDefaults,
+	type LoggedIn,
+	readDecided,
+	webSearchConfigPath,
+	writeDecided,
+} from "./config.ts";
+import { ANSWER_MODELS, JUDGE_MODELS, type ModelChoice } from "./defaults.ts";
 import { installedPackages, standaloneSource } from "./standalone.ts";
 
-export { ANSWER_MODELS, WEB_DEFAULTS } from "./defaults.ts";
+export { ANSWER_MODELS, JUDGE_MODELS, WEB_DEFAULTS } from "./defaults.ts";
 
 export interface WebOptions {
 	/** Where the harness records which defaults it already wrote. */
@@ -59,11 +66,11 @@ function setUp(
 	ctx: ExtensionContext,
 	where: { decidedPath: string; configPath: string; standalone: string | undefined },
 ): void {
-	const applied = applyDefaults(where.configPath, where.decidedPath, answerModel(ctx));
+	const applied = applyDefaults(where.configPath, where.decidedPath, loggedIn(ctx));
 	if (applied.error !== undefined) scope.warn(`${applied.error}, so its defaults were not written`);
 	else if (applied.written.length > 0)
 		ctx.ui.notify(
-			`Web search set up in ${where.configPath}: ${applied.written.join(", ")}${applied.answer === undefined ? "" : ` (answers from ${applied.answer.provider}/${applied.answer.model})`}.`,
+			`Web search set up in ${where.configPath}: ${applied.written.join(", ")}${models(applied)}.`,
 			"info",
 		);
 
@@ -77,11 +84,31 @@ function setUp(
 	writeDecided(where.decidedPath, { ...state, toldStandalone: where.standalone });
 }
 
-function answerModel(ctx: ExtensionContext): AnswerModel | undefined {
-	return ANSWER_MODELS.find((candidate) => {
-		const model = ctx.modelRegistry?.find(candidate.provider, candidate.model);
-		return model !== undefined && ctx.modelRegistry.hasConfiguredAuth(model);
-	});
+function loggedIn(ctx: ExtensionContext): LoggedIn {
+	const registry = ctx.modelRegistry;
+	if (registry === undefined) return {};
+	return {
+		answer: ANSWER_MODELS.find(({ provider, model }) => {
+			const found = registry.find(provider, model);
+			return found !== undefined && registry.hasConfiguredAuth(found);
+		}),
+		judge: JUDGE_MODELS.find(
+			({ provider, model }) =>
+				registry.findOfType("classifier", provider, model) !== undefined &&
+				registry.getProviderAuthStatus(provider).configured,
+		),
+	};
+}
+
+function models({ answer, judge }: Applied): string {
+	const parts: string[] = [];
+	if (answer !== undefined) parts.push(`answers from ${named(answer)}`);
+	if (judge !== undefined) parts.push(`off-topic results judged by ${named(judge)}`);
+	return parts.length === 0 ? "" : ` (${parts.join(", ")})`;
+}
+
+function named({ provider, model }: ModelChoice): string {
+	return `${provider}/${model}`;
 }
 
 export default function piWeb(pi: ExtensionAPI): void {

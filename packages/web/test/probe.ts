@@ -20,6 +20,9 @@ const { getConfiguredSearchRouting } = await load<{ getConfiguredSearchRouting()
 	"gemini-search.ts",
 );
 const { getWebSearchConfigPath } = await load<{ getWebSearchConfigPath(): string }>("utils.ts");
+const { OFFTOPIC_JUDGE_MODELS } = await load<{ OFFTOPIC_JUDGE_MODELS: Record<string, number> }>(
+	"offtopic-judge.ts",
+);
 
 const asked: string[] = [];
 const ctx = {
@@ -47,6 +50,7 @@ stdout.write(
 	`${JSON.stringify({
 		path: getWebSearchConfigPath(),
 		searchRouting: getConfiguredSearchRouting() ?? null,
+		judges: Object.keys(OFFTOPIC_JUDGE_MODELS),
 		fetchError: fetched.error,
 		answerAsked: asked,
 		answer,
