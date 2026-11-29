@@ -1,8 +1,10 @@
 // Builds the daemon and the command into one JavaScript file each. Node runs them outside pi, where
 // nothing compiles TypeScript, so every dependency goes inside and only Node's own modules stay out.
 import { spawnSync } from "node:child_process";
-import { existsSync, renameSync, rmSync } from "node:fs";
+import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+import { BUILT_VERSION_FILE, VERSION } from "./src/version.ts";
 
 const ENTRIES = {
 	"daemon.js": join(import.meta.dir, "src/daemon/main.ts"),
@@ -42,6 +44,7 @@ export async function buildRemote(outdir: string): Promise<Built> {
 		}
 		files[name] = join(outdir, name);
 	}
+	writeFileSync(join(outdir, BUILT_VERSION_FILE), `${JSON.stringify({ version: VERSION })}\n`);
 	return { files: files as Built["files"], outside: [...outside].toSorted() };
 }
 
