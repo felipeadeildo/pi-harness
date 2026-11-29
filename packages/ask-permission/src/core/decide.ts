@@ -23,9 +23,12 @@ import {
 	type CallDescriptor,
 	type CustomTools,
 	isBuiltInTool,
+	type LineCommand,
+	type Rememberable,
 	type ToolAdapter,
 	toolAdapter,
 	type ToolInput,
+	wholeCall,
 } from "#core/tools.ts";
 import { type Reach, reachOf } from "#core/workspace.ts";
 import { NAME } from "#identity";
@@ -166,7 +169,24 @@ export function gateLayers(state: GateState): Layer[] {
 			name: "read-only bash",
 			decide: (call) => (isReadOnlyBash(call, state) ? ALLOW : undefined),
 		},
+		{
+			// After the workspace, since a `cd` or a read beside a remembered command reaches what
+			// that command was never remembered for.
+			name: "always yes",
+			decide: (call) => (eachCommandAllowed(call, state) ? ALLOW : undefined),
+		},
 	];
+}
+
+/** What `always yes` offers: the commands of the line that still ask, or else the whole call. */
+export function rememberable(call: Call, state: CommandState): Rememberable[] {
+	const commands = call.target.commands;
+	if (commands === undefined) return [wholeCall(call.target)];
+	const runs = runsAlone(call, state);
+	const asking = commands.filter((command) => !runs(command));
+	// A command with nothing to remember would ask again, so then the line is remembered whole.
+	const remembers = asking.length > 0 && asking.every((command) => command.levels.length > 0);
+	return remembers ? asking : [wholeCall(call.target)];
 }
 
 export async function decide(call: Call, layers: Layer[]): Promise<Decision> {
@@ -232,9 +252,25 @@ function leavingReason(reach: Reach, rules: ModeRules): string | undefined {
 	}
 }
 
-// `cat "$HOME/.ssh/id_rsa"` only reads, but nothing here can tell what. The judge decides it.
 function isReadOnlyBash(call: Call, state: GateState): boolean {
+	return readsPass(call, state) && call.tool.readOnly?.(call.input) === true;
+}
+
+function eachCommandAllowed(call: Call, state: CommandState): boolean {
+	return call.target.commands?.every(runsAlone(call, state)) === true;
+}
+
+type CommandState = Pick<GateState, "config" | "outside" | "alwaysYes">;
+
+/** A command of a line that needs nobody: it only reads, or has an always yes of its own. */
+function runsAlone(call: Call, state: CommandState): (command: LineCommand) => boolean {
+	const reads = readsPass(call, state);
+	return (command) =>
+		(reads && command.onlyReads) || state.alwaysYes.has(call.toolName, command.levels);
+}
+
+// `cat "$HOME/.ssh/id_rsa"` only reads, but nothing here can tell what. The judge decides it.
+function readsPass(call: Call, state: Pick<GateState, "config" | "outside">): boolean {
 	if (!state.config.readOnlyBash) return false;
-	if (call.reach.kind === "unknown" && state.outside !== "allow") return false;
-	return call.tool.readOnly?.(call.input) === true;
+	return call.reach.kind !== "unknown" || state.outside === "allow";
 }

@@ -14,6 +14,7 @@ import { SCOPE_LABEL, SCOPES, type Scope } from "#core/always-yes.ts";
 import type { DialogAnswer, FolderOffer } from "#core/answer.ts";
 import type { Call } from "#core/decide.ts";
 import { describeHints } from "#core/mcp.ts";
+import { type Rememberable, wholeCall } from "#core/tools.ts";
 import { openLabel } from "#ui/decision-options.ts";
 
 const YES = "yes";
@@ -24,6 +25,8 @@ export interface AskExtras {
 	diff?: string;
 	reason?: string;
 	offer?: FolderOffer;
+	/** What `always yes` offers; without it, the call's own levels. */
+	always?: Rememberable[];
 }
 
 /** Undefined when the questions feature is not there to draw, or failed: the caller falls back. */
@@ -57,7 +60,7 @@ async function answerFrom(
 
 	const picked = answer.picked[0] ?? "";
 	if (picked === DENY) return { decision: "deny", note };
-	if (picked === ALWAYS) return remember(events, call, note, options);
+	if (picked === ALWAYS) return remember(events, call, alwaysOf(call, extras), note, options);
 
 	const folder = folderOf(extras.offer, picked);
 	if (folder === undefined) return { decision: "allow", note };
@@ -68,7 +71,7 @@ async function answerFrom(
 function firstQuestion(call: Call, extras: AskExtras): AskQuestion {
 	const options: AskOption[] = [
 		{ label: YES, description: "Run this call now, and ask again next time." },
-		...(levelsOf(call).length > 0
+		...(alwaysOf(call, extras).some((one) => one.levels.length > 0)
 			? [
 					{
 						label: ALWAYS,
@@ -138,44 +141,55 @@ function whereOf(call: Call): string {
 	return parts.join(" ");
 }
 
-function levelsOf(call: Call): string[] {
-	return [...call.target.levels].toReversed();
+function alwaysOf(call: Call, extras: AskExtras): Rememberable[] {
+	return extras.always ?? [wholeCall(call.target)];
 }
 
-/** The always-yes path: which calls to remember, then for how long. */
+/** The always-yes path: which calls to remember, then for how long. A line of several commands
+ * offers each command that asked, and keeps every one picked. */
 async function remember(
 	events: ExtensionAPI["events"],
 	call: Call,
+	always: Rememberable[],
 	note: string | undefined,
 	options: AskOptions,
 ): Promise<DialogAnswer> {
-	const levels = levelsOf(call);
-	if (levels.length === 0) return { decision: "allow", note };
+	const choices = [...new Map(always.flatMap(choicesOf).map((one) => [one.label, one])).values()];
+	if (choices.length === 0) return { decision: "allow", note };
 
+	const several = always.length > 1;
+	const what = always.some((one) => one.part) ? "commands" : "calls";
 	const picked = await askQuestions(
 		events,
 		[
 			{
 				header: "remember",
 				typed: false,
-				question: `Always say yes to which calls, from ${call.toolName}?`,
-				options: levels.map((level, index) => ({
-					label: level,
-					description:
-						index === 0
-							? "Only this exact call."
-							: "This call, and anything else that starts with it.",
-				})),
+				...(several ? { multiSelect: true } : {}),
+				question: `Always say yes to which ${what}, from ${call.toolName}?`,
+				options: choices,
 			},
 		],
 		options,
 	);
 	if (picked.error !== undefined || picked.cancelled) return { decision: "allow", note };
 
-	const level = picked.answers[0]?.picked[0];
-	if (level === undefined || level === "") return { decision: "allow", note };
+	const levels = (picked.answers[0]?.picked ?? []).filter((level) => level !== "");
+	if (levels.length === 0) return { decision: "allow", note };
 	const scope = await askScope(events, "Remember it for how long?", options);
-	return { decision: "allow", note, remember: level, scope };
+	return { decision: "allow", note, remember: levels, scope };
+}
+
+/** Tightest first. */
+function choicesOf({ levels, exact, part }: Rememberable): AskOption[] {
+	const what = part ? "command" : "call";
+	return levels.toReversed().map((level, index) => ({
+		label: level,
+		description:
+			index === 0 && exact
+				? `Only this exact ${what}.`
+				: `This ${what}, and anything else that starts with it.`,
+	}));
 }
 
 async function askScope(

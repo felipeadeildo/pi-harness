@@ -137,7 +137,7 @@ describe("always yes", () => {
 		]);
 		expect(await askThroughQuestions(bus, call(), {})).toEqual({
 			decision: "allow",
-			remember: "git push",
+			remember: ["git push"],
 			scope: "project",
 		});
 		expect(asked[1]?.questions[0]?.options.map((option) => option.label)).toEqual([
@@ -166,7 +166,7 @@ describe("always yes", () => {
 		]);
 		expect(await askThroughQuestions(bus, call(), {})).toEqual({
 			decision: "allow",
-			remember: "git",
+			remember: ["git"],
 			scope: "session",
 		});
 	});
