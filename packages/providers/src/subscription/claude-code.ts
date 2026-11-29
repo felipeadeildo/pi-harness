@@ -271,7 +271,8 @@ export const CLAUDE_CODE_FEATURES = [
 		name: "subagent_review",
 		header: "subagent-review-2026-11-17",
 		turn: false,
-		description: "Nothing in this build says what it does.",
+		description:
+			"Only on the auto mode's safety review of what a subagent did and reported, so a reply is unaffected.",
 	},
 	{
 		name: "thinking_display_updates",
