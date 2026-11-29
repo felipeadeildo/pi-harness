@@ -806,7 +806,8 @@ async function runsShell(page: Page, work: string): Promise<Result> {
 		await page.getByRole("button", { name: "Open shell" }).click();
 		await page.waitForURL(/\/terminal\//, { timeout: 20_000 });
 		const screen = page.locator(".xterm-rows");
-		const printed = screen.getByText(PRINTED, { exact: true });
+		// Typed before the shell draws its prompt, the line is echoed and the output follows the prompt.
+		const printed = screen.getByText(new RegExp(`(^|\\s)${PRINTED}$`));
 		await page.getByText(/^Connected to /).waitFor({ timeout: 20_000 });
 		await page.locator(".xterm-helper-textarea").focus();
 		await page.keyboard.type(TYPED);
