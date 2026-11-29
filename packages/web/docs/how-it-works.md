@@ -2,27 +2,30 @@
 
 The [README](../README.md) covers what this package sets. This page shows the measurements behind it.
 
-We ran each of pi-web-access's jobs against the providers that need no key (Exa, Keenable, Parallel, DuckDuckGo, degoog and AnySearch) and against DeepSeek, on one day in October 2026. No provider was the best at every job, so the config picks one per job. The runs are small: 8 searches, 5 claims, one summary, 7 pages and 5 questions. Treat a gap of one point as noise.
+We ran each of pi-web-access's jobs against the providers that need no key (Exa, Keenable, Parallel, DuckDuckGo, degoog and AnySearch) and against DeepSeek, on one day in October 2026. In November we ran the searches and the claims again with pi-web-access 0.48.0, adding OpenAI through a Codex login and the classifier that judges a search. No provider was the best at every job, so the config picks one per job. The runs are small: 8 searches, 7 claims, one summary, 7 pages and 5 questions. Treat a gap of one point as noise.
 
-## Exa searches cleanest, and Keenable fastest
+## Exa and OpenAI search cleanest, and Exa in half a second
 
-Each provider ran the same 8 searches, and we read the first four links of each. They included an ambiguous one ("bun test mutation testing"), a niche one about pi's own API, and one in Portuguese about the ANPD.
+In November each provider ran the same 8 searches, and we read the first four links of each: 32 links per provider. The searches included an ambiguous one ("bun test mutation testing"), a niche one about pi's own API, one in Portuguese about the ANPD, and one about a flag of `tmux capture-pane`.
 
-| Provider   | On topic | Median time |
-| ---------- | -------- | ----------- |
-| Exa        | 8 of 8   | 0.70 s      |
-| Keenable   | 8 of 8   | 0.32 s      |
-| DeepSeek   | 7 of 8   | 0.79 s      |
-| Parallel   | 7 of 8   | 0.80 s      |
-| DuckDuckGo | 7 of 8   | 2.0 s       |
-| degoog     | 6 of 8   | 1.4 s       |
-| AnySearch  | 6 of 8   | 3.2 s       |
+| Provider   | Links on topic | Median time |
+| ---------- | -------------- | ----------- |
+| Exa        | 31 of 32       | 0.43 s      |
+| OpenAI     | 31 of 32       | 7.8 s       |
+| Keenable   | 26 of 32       | 0.30 s      |
+| Parallel   | 26 of 32       | 0.84 s      |
+| DuckDuckGo | 22 of 32       | 9.9 s       |
+| DeepSeek   | 17 of 32       | 0.74 s      |
 
-DuckDuckGo read "bun" as the blood test. Parallel answered the xz backdoor search with share buttons and a broken link. That's why Exa stays first and Keenable comes second: it's as accurate on these searches and twice as fast.
+DuckDuckGo still read "bun" as the blood test. Keenable answered the Bun search with Vitest tools and the ratatui one with a Ruby binding, and DeepSeek found nothing for `tmux`. OpenAI's search through Codex matched Exa, but at eighteen times the wait, so it comes second, where it only answers when Exa fails. xAI's search needs a SuperGrok or X Premium login, and Jina's search a key, so neither ran.
 
-## Only three providers found the evidence against a false claim
+## A classifier catches a search that missed entirely
 
-`source_check` gathers passages for a claim. Four of the five claims were true, and the fifth said Bun's runtime is written in Go. Every provider found evidence for the four true ones, but only Keenable, DeepSeek and AnySearch brought back a passage saying Bun is written in Zig. For a claim you doubt, ask for `provider: "keenable"`.
+With `off-topic` in `fallbackOn`, a classifier reads each answer and moves on to the next provider when nothing in it is about the question. It does not catch one stray link among good ones, only a response that missed: with DuckDuckGo first and Exa after it, the judge sent "bun test mutation testing" on to Exa, and kept DuckDuckGo's answer about the ANPD. In 16 searches on Exa it flagged none, and it added 0.2 s to each: the median went from 0.37 s to 0.58 s. We measured Typesafe's Jev; pi-web-access calibrated it and Cloudflare's two at the same threshold.
+
+## Only Keenable found the evidence against every false claim
+
+`source_check` gathers passages for a claim. In October four of five claims were true, and the fifth said Bun's runtime is written in Go: every provider found evidence for the true ones, but only Keenable, DeepSeek and AnySearch brought back a passage saying Bun is written in Zig. In November we gave each provider two false claims, that Bun is written in Go and that the xz backdoor came in through a GitHub Actions workflow. Keenable refuted both; Exa, OpenAI, DeepSeek, Parallel and DuckDuckGo each refuted one. For a claim you doubt, ask for `provider: "keenable"`.
 
 ## Summaries are as good as the pages behind them
 
@@ -61,4 +64,4 @@ Opus is what answers when nothing is set, and it was among the slowest and costs
 
 ## Checking the config against each new version
 
-`test/contract.test.ts` writes the harness's config into a temporary folder and runs pi-web-access's own code against it, in a process of its own: the search routing must come back as written, the fetch routing must not be refused, and the answer model it looks for must be DeepSeek Flash. A second test breaks the fetch routing on purpose and expects the refusal, so a pass means the check really ran. The daily workflow runs these against each new pi-web-access before the pin moves.
+`test/contract.test.ts` writes the harness's config into a temporary folder and runs pi-web-access's own code against it, in a process of its own: the search routing must come back as written, judge included, the fetch routing must not be refused, the answer model it looks for must be DeepSeek Flash, and every judge the harness can write must be one pi-web-access calibrated. A second test breaks the fetch routing on purpose and expects the refusal, so a pass means the check really ran. The daily workflow runs these against each new pi-web-access before the pin moves.

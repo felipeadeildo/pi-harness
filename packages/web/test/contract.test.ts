@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { applyDefaults, webSearchConfigPath } from "../src/config.ts";
-import { WEB_DEFAULTS } from "../src/defaults.ts";
+import { JUDGE_MODELS, judged, SEARCH_ROUTING } from "../src/defaults.ts";
 
 const PROBE = join(import.meta.dir, "probe.ts");
+const JEV = { provider: "typesafe", model: "jev-latest" };
 const made: string[] = [];
 
 function folder(): string {
@@ -22,6 +23,7 @@ afterEach(() => {
 interface Probe {
 	path: string;
 	searchRouting: unknown;
+	judges: string[];
 	fetchError: string | null;
 	answerAsked: string[];
 	answer: string;
@@ -44,8 +46,8 @@ function defaultsIn(agentDir: string): void {
 		JSON.stringify({ ssrf: { allowRanges: ["127.0.0.0/8"] } }),
 	);
 	applyDefaults(join(agentDir, "web-search.json"), join(agentDir, "decided.json"), {
-		provider: "deepseek",
-		model: "deepseek-flash",
+		answer: { provider: "deepseek", model: "deepseek-flash" },
+		judge: JEV,
 	});
 }
 
@@ -54,11 +56,18 @@ describe("the pinned pi-web-access takes the harness's config", () => {
 		const agentDir = folder();
 		defaultsIn(agentDir);
 		const seen = probe({ PI_CODING_AGENT_DIR: agentDir });
-		expect(seen.searchRouting).toEqual(
-			WEB_DEFAULTS.find((one) => one.key === "searchRouting")?.value,
-		);
+		expect(seen.searchRouting).toEqual(judged(SEARCH_ROUTING, JEV));
 		expect(seen.fetchError ?? "").not.toContain("fetchRouting");
 		expect(seen.answerAsked).toEqual(["deepseek/deepseek-flash"]);
+	});
+
+	test("every judge the harness can write is one it calibrated", () => {
+		const agentDir = folder();
+		defaultsIn(agentDir);
+		const { judges } = probe({ PI_CODING_AGENT_DIR: agentDir });
+		expect(judges).toEqual(
+			expect.arrayContaining(JUDGE_MODELS.map((one) => `${one.provider}/${one.model}`)),
+		);
 	});
 
 	test("the probe sees a routing it would refuse, so a pass above means something", () => {

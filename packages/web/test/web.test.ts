@@ -7,8 +7,8 @@ import { createApp } from "@adeildo/pi-kit";
 import { fakeContext, fakePi } from "@adeildo/pi-kit/testing";
 import type { ExtensionContext, PackageSource } from "@earendil-works/pi-coding-agent";
 
-import { applyDefaults } from "../src/config.ts";
-import { ANSWER_MODELS, WEB_DEFAULTS } from "../src/defaults.ts";
+import { applyDefaults, type LoggedIn } from "../src/config.ts";
+import { ANSWER_MODELS, JUDGE_MODELS, judged, SEARCH_ROUTING } from "../src/defaults.ts";
 import { webFeature } from "../src/index.ts";
 import { standaloneSource } from "../src/standalone.ts";
 
@@ -27,8 +27,13 @@ function read(path: string): Record<string, unknown> {
 	return JSON.parse(readFileSync(path, "utf8"));
 }
 
-const DEEPSEEK = { provider: "deepseek", model: "deepseek-flash" };
-const ROUTING = WEB_DEFAULTS.find((one) => one.key === "searchRouting")?.value;
+const DEEPSEEK: LoggedIn = { answer: { provider: "deepseek", model: "deepseek-flash" } };
+const JEV = { provider: "typesafe", model: "jev-latest" };
+/** The routing the harness wrote from October 2026, which every file set up since still holds. */
+const OCTOBER = {
+	providers: ["exa", "keenable", "parallel-mcp"],
+	fallbackOn: ["transient", "quota", "network", "invalid-response", "empty"],
+};
 
 describe("the defaults the harness writes", () => {
 	test("a missing file gets every default and the answer model", () => {
@@ -39,7 +44,7 @@ describe("the defaults the harness writes", () => {
 			"fetch.answer",
 		]);
 		expect(read(at.config)).toMatchObject({
-			searchRouting: ROUTING,
+			searchRouting: SEARCH_ROUTING,
 			fetch: { answerProvider: "deepseek", answerModel: "deepseek-flash" },
 		});
 	});
@@ -52,7 +57,9 @@ describe("the defaults the harness writes", () => {
 			fetch: { answerProvider: "anthropic", answerModel: "claude-haiku-4-5", maxChars: 9 },
 		};
 		writeFileSync(at.config, JSON.stringify(theirs));
-		expect(applyDefaults(at.config, at.decided, DEEPSEEK).written).toEqual(["fetchRouting"]);
+		expect(applyDefaults(at.config, at.decided, { ...DEEPSEEK, judge: JEV }).written).toEqual([
+			"fetchRouting",
+		]);
 		expect(read(at.config)).toMatchObject(theirs);
 	});
 
@@ -69,9 +76,37 @@ describe("the defaults the harness writes", () => {
 
 	test("with no login for any answer model, it waits for one instead of deciding", () => {
 		const at = paths();
-		applyDefaults(at.config, at.decided, undefined);
+		applyDefaults(at.config, at.decided, {});
 		expect(read(at.config).fetch).toBeUndefined();
 		expect(applyDefaults(at.config, at.decided, DEEPSEEK).written).toEqual(["fetch.answer"]);
+	});
+
+	test("a routing the harness wrote before moves to the new one, and one the person changed stays", () => {
+		const at = paths();
+		applyDefaults(at.config, at.decided, DEEPSEEK);
+		const config = read(at.config);
+		writeFileSync(at.config, JSON.stringify({ ...config, searchRouting: OCTOBER }));
+		expect(applyDefaults(at.config, at.decided, DEEPSEEK).written).toEqual(["searchRouting"]);
+		expect(read(at.config).searchRouting).toEqual(SEARCH_ROUTING);
+
+		const changed = { ...OCTOBER, timeoutMs: 9000 };
+		writeFileSync(at.config, JSON.stringify({ ...config, searchRouting: changed }));
+		expect(applyDefaults(at.config, at.decided, DEEPSEEK).written).toEqual([]);
+		expect(read(at.config).searchRouting).toEqual(changed);
+	});
+
+	test("the off-topic judge waits for a login, and once removed is not written back", () => {
+		const at = paths();
+		applyDefaults(at.config, at.decided, DEEPSEEK);
+		expect(read(at.config).searchRouting).toEqual(SEARCH_ROUTING);
+
+		const later = applyDefaults(at.config, at.decided, { ...DEEPSEEK, judge: JEV });
+		expect(later).toMatchObject({ written: ["searchRouting.offTopicModel"], judge: JEV });
+		expect(read(at.config).searchRouting).toEqual(judged(SEARCH_ROUTING, JEV));
+
+		const config = read(at.config);
+		writeFileSync(at.config, JSON.stringify({ ...config, searchRouting: SEARCH_ROUTING }));
+		expect(applyDefaults(at.config, at.decided, { ...DEEPSEEK, judge: JEV }).written).toEqual([]);
 	});
 
 	test("a file that is not JSON is left alone", () => {
@@ -106,7 +141,9 @@ function context(notes: string[], logins: string[]): ExtensionContext {
 	return fakeContext(notes, true, {
 		modelRegistry: {
 			find: (provider: string, id: string) => ({ provider, id }),
+			findOfType: (_type: string, provider: string, id: string) => ({ provider, id }),
 			hasConfiguredAuth: (model: { provider: string }) => logins.includes(model.provider),
+			getProviderAuthStatus: (provider: string) => ({ configured: logins.includes(provider) }),
 		},
 	});
 }
@@ -148,6 +185,16 @@ describe("the web piece", () => {
 			answerProvider: ANSWER_MODELS[1]?.provider,
 			answerModel: ANSWER_MODELS[1]?.model,
 		});
+	});
+
+	test("judges off-topic results with the first classifier logged in, and says which", async () => {
+		const { at, notes } = await start([], ["cloudflare-workers-ai"]);
+		const judge = JUDGE_MODELS[1];
+		if (judge === undefined) throw new Error("a second judge model");
+		expect(read(at.config).searchRouting).toEqual(judged(SEARCH_ROUTING, judge));
+		expect(notes.join("\n")).toContain(
+			"off-topic results judged by cloudflare-workers-ai/@cf/cloudflare/clef",
+		);
 	});
 
 	test("stays off next to a pi-web-access installed on its own, and says so once", async () => {

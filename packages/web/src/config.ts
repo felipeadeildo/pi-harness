@@ -1,8 +1,16 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
-import { ANSWER_KEY, type AnswerModel, WEB_DEFAULTS } from "./defaults.ts";
+import {
+	ANSWER_KEY,
+	JUDGE_KEY,
+	judged,
+	type ModelChoice,
+	SEARCH_ROUTING,
+	WEB_DEFAULTS,
+} from "./defaults.ts";
 
 const FILE = "web-search.json";
 
@@ -23,8 +31,15 @@ export function webSearchConfigPath(
 
 export interface Applied {
 	written: string[];
-	answer?: AnswerModel;
+	answer?: ModelChoice;
+	judge?: ModelChoice;
 	error?: string;
+}
+
+/** The models with a login, the first of each list. */
+export interface LoggedIn {
+	answer?: ModelChoice;
+	judge?: ModelChoice;
 }
 
 interface Decided {
@@ -45,20 +60,19 @@ export function writeDecided(path: string, decided: Decided): void {
 
 /**
  * Each default is written once, and only where the file has no value of its own: a key the person
- * set, or later removed, stays theirs.
+ * set, or later removed, stays theirs. A value the harness wrote before is its own, and moves on.
  */
 export function applyDefaults(
 	configPath: string,
 	decidedPath: string,
-	answer: AnswerModel | undefined,
+	loggedIn: LoggedIn,
 ): Applied {
 	let config: Record<string, unknown> = {};
 	if (existsSync(configPath)) {
 		try {
 			const parsed: unknown = JSON.parse(readFileSync(configPath, "utf8"));
-			if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
-				return { written: [], error: `${configPath} is not a JSON object` };
-			config = parsed as Record<string, unknown>;
+			if (!isObject(parsed)) return { written: [], error: `${configPath} is not a JSON object` };
+			config = parsed;
 		} catch {
 			return { written: [], error: `${configPath} is not valid JSON` };
 		}
@@ -67,25 +81,44 @@ export function applyDefaults(
 	const state = readDecided(decidedPath);
 	const decided = new Set(state.decided);
 	const written: string[] = [];
+	const chosen: Pick<Applied, "answer" | "judge"> = {};
 
-	for (const { key, value } of WEB_DEFAULTS) {
-		if (decided.has(key)) continue;
-		decided.add(key);
-		if (Object.hasOwn(config, key)) continue;
+	for (const { key, value, previous = [] } of WEB_DEFAULTS) {
+		const outdated = previous.some((old) => isDeepStrictEqual(old, config[key]));
+		if (!outdated && (decided.has(key) || Object.hasOwn(config, key))) {
+			decided.add(key);
+			continue;
+		}
 		config[key] = value;
+		decided.add(key);
 		written.push(key);
 	}
 
-	let chosen: AnswerModel | undefined;
+	if (!decided.has(JUDGE_KEY)) {
+		// The judge joins only the harness's own routing: one the person wrote stays as they wrote it.
+		if (!isDeepStrictEqual(config.searchRouting, SEARCH_ROUTING)) {
+			decided.add(JUDGE_KEY);
+		} else if (loggedIn.judge !== undefined) {
+			config.searchRouting = judged(SEARCH_ROUTING, loggedIn.judge);
+			decided.add(JUDGE_KEY);
+			written.push(JUDGE_KEY);
+			chosen.judge = loggedIn.judge;
+		}
+	}
+
 	if (!decided.has(ANSWER_KEY)) {
 		const fetch = isObject(config.fetch) ? config.fetch : {};
 		if (Object.hasOwn(fetch, "answerProvider") || Object.hasOwn(fetch, "answerModel")) {
 			decided.add(ANSWER_KEY);
-		} else if (answer !== undefined) {
-			config.fetch = { ...fetch, answerProvider: answer.provider, answerModel: answer.model };
+		} else if (loggedIn.answer !== undefined) {
+			config.fetch = {
+				...fetch,
+				answerProvider: loggedIn.answer.provider,
+				answerModel: loggedIn.answer.model,
+			};
 			decided.add(ANSWER_KEY);
 			written.push(ANSWER_KEY);
-			chosen = answer;
+			chosen.answer = loggedIn.answer;
 		}
 	}
 
@@ -95,7 +128,7 @@ export function applyDefaults(
 	}
 	if (decided.size !== state.decided.length)
 		writeDecided(decidedPath, { ...state, decided: [...decided] });
-	return { written, ...(chosen === undefined ? {} : { answer: chosen }) };
+	return { written, ...chosen };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

@@ -13,13 +13,23 @@
 
 ## What changes
 
-On your first session, the harness writes three keys into pi-web-access's `web-search.json`, and a line in the chat says which ones:
+On your first session, the harness writes three keys into pi-web-access's `web-search.json`, and a line in the chat says which ones. With a Typesafe login, they read:
 
 ```json
 {
 	"searchRouting": {
-		"providers": ["exa", "keenable", "parallel-mcp"],
-		"fallbackOn": ["transient", "quota", "network", "invalid-response", "empty"]
+		"providers": ["exa", "openai", "keenable", "parallel-mcp"],
+		"fallbackOn": [
+			"transient",
+			"quota",
+			"network",
+			"invalid-response",
+			"empty",
+			"unsupported",
+			"domain-miss",
+			"off-topic"
+		],
+		"offTopicModel": "typesafe/jev-latest"
 	},
 	"fetchRouting": {
 		"providers": ["http", "jina", "parallel-mcp"],
@@ -29,9 +39,11 @@ On your first session, the harness writes three keys into pi-web-access's `web-s
 }
 ```
 
-Searches still go to Exa first, which was the only provider with no off-topic link in our searches. When Exa fails or finds nothing, Keenable answers, and then Parallel. Pages are still read on your machine first. A page that hides its text behind a script, like the ANPD's incident page on gov.br, goes to Jina next, which reads it without a key. Questions about a page go to DeepSeek Flash, which answered as well as Opus in half the time. If you have no DeepSeek login, they go to GPT-6 Luna on your ChatGPT plan. With neither, the harness writes no answer model and checks again next session.
+Searches go to Exa first, which brought one off-topic link in 32. When Exa fails, finds nothing or misses the question entirely, OpenAI answers on your ChatGPT plan: it did as well, but takes eight seconds. Without a Codex login, Keenable answers next, and then Parallel. Whether a search missed the question is judged by a classifier, the way a search engine that reads "bun" as the blood test gets caught, and it adds about 0.2 s to each search. The harness writes the judge only when you have a login for one that pi-web-access calibrated: Typesafe's Jev, or Cloudflare's Clef or Jev on Workers AI. Without one, it checks again next session.
 
-A key you already have stays as you set it, and a key you delete is not written back. The file is `~/.pi/agent/web-search.json`, unless `PI_CODING_AGENT_DIR` or `XDG_CONFIG_HOME` point pi-web-access somewhere else.
+Pages are still read on your machine first. A page that hides its text behind a script, like the ANPD's incident page on gov.br, goes to Jina next, which reads it without a key. Questions about a page go to DeepSeek Flash, which answered as well as Opus in half the time. If you have no DeepSeek login, they go to GPT-6 Luna on your ChatGPT plan. With neither, the harness writes no answer model and checks again next session.
+
+A key you already have stays as you set it, and a key you delete is not written back. A value the harness wrote before and you never changed moves to the new one, so a file set up in October gets OpenAI and the judge too. The file is `~/.pi/agent/web-search.json`, unless `PI_CODING_AGENT_DIR` or `XDG_CONFIG_HOME` point pi-web-access somewhere else.
 
 pi-web-access has no fallback between answer models, so when DeepSeek is down, the answer fails instead of going to GPT-6 Luna.
 
@@ -40,6 +52,8 @@ pi-web-access has no fallback between answer models, so when DeepSeek is down, t
 | Part                                                     | Account                                                 | Cost                                                  |
 | -------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------- |
 | Search on Exa, Keenable and Parallel, fetching on Jina   | None. Public endpoints, limited per IP                  | Free. Your queries and the pages you fetch reach them |
+| Search on OpenAI, when Exa fails or misses the question  | Your ChatGPT plan through Codex                         | Your Codex usage limit                                |
+| Judging whether a search missed the question             | Your Typesafe login, else Cloudflare Workers AI         | Their price per call                                  |
 | Answers about a page                                     | Your DeepSeek key, else your ChatGPT plan through Codex | DeepSeek's price per token, or your Codex usage limit |
 | Search summaries, with `workflow: "auto-summary"`        | Claude Haiku 4.5 on your Anthropic login                | Your Claude plan                                      |
 | `provider: "deepseek"`, only when you ask for it by name | Your DeepSeek key                                       | US$ 0.75 per 1,000 searches                           |
