@@ -118,6 +118,7 @@ export function transcriptOf(
 					// Pi hands the same partial result when it loads a session: the component reads `truncated` only.
 					message.truncated ? ({ truncated: true } as Truncation) : undefined,
 					message.fullOutputPath,
+					message.fullOutputError,
 				);
 				components.push(bash);
 				break;

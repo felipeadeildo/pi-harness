@@ -78,4 +78,17 @@ describe("another session's transcript", () => {
 		});
 		expect(text([answer])).toContain("Operation aborted");
 	});
+
+	test("a cut `!` output says why its full output was not saved", () => {
+		const run = message(null, {
+			role: "bashExecution",
+			command: "cat big.log",
+			output: "the last lines",
+			exitCode: 0,
+			cancelled: false,
+			truncated: true,
+			fullOutputError: "the disk is full",
+		});
+		expect(text([run])).toContain("Could not save the full output: the disk is full");
+	});
 });
