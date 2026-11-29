@@ -80,8 +80,8 @@ Build it with `defineFeature` and `createApp` from `@adeildo/pi-kit`. The harnes
 
 - The body is a few lines: what changes, the command that shows it working with its result, and
   `Closes #N` for each issue it closes. No account of the investigation; the code and the tests carry
-  it. It ends with the footer `<p align="right"><sub><model> (<effort> effort) [<name>] @ adeildo's pi</sub></p>`.
-  An agent is named in brackets, `[badger]`, never with an `@`: on GitHub `@badger` is a person.
+  it. An agent signs it with the line in [AGENTS.md](AGENTS.md), as it signs every text it writes
+  on GitHub.
 - Before the merge the author reads the whole diff once more with the `simplify` skill, runs
   `bun run verify`, and proves a screen change in a browser: the gate step that covers it, or the
   screenshots at a phone's width in both schemes.
