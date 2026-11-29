@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 import { type Built, buildRemote, foreign, nodeBuiltins } from "../build.ts";
 import { run } from "../src/cli/run.ts";
-import { VERSION } from "../src/version.ts";
+import { builtVersion, VERSION } from "../src/version.ts";
 
 /** Node, which runs the built files outside pi. Bun would hide a file that only Bun can run. */
 const NODE = Bun.which("node");
@@ -48,6 +48,11 @@ describe("the built daemon and command", () => {
 			expect(result.status).toBe(0);
 			expect(result.stdout.trim()).toBe(VERSION);
 		}
+	});
+
+	test("write down the version they were built from, where a bridge reads it", () => {
+		expect(builtVersion(outdir)).toBe(VERSION);
+		expect(builtVersion(join(outdir, "nowhere"))).toBeUndefined();
 	});
 
 	test("a Node that cannot be asked stops the build and says why", () => {

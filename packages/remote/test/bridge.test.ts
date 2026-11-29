@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
 	chmodSync,
 	existsSync,
+	mkdirSync,
 	mkdtempSync,
 	readFileSync,
 	rmSync,
@@ -35,7 +36,7 @@ import type { MessageStartEvent, MessageUpdateEvent } from "@earendil-works/pi-c
 import { Bridge, REMEMBERED_SENDERS, STATE_ENTRIES, TYPED_EVERY_MS } from "../src/bridge/bridge.ts";
 import { Commands } from "../src/bridge/commands.ts";
 import { letterOf, SessionInbox } from "../src/bridge/inbox.ts";
-import piRemote, { goneReason, remote, sessionKind } from "../src/index.ts";
+import piRemote, { goneReason, remoteFeature, sessionKind } from "../src/index.ts";
 import { CLIENT_PORT, daemonPaths } from "../src/places.ts";
 import { VERSION } from "../src/version.ts";
 import { line } from "../src/wire/lines.ts";
@@ -63,10 +64,11 @@ async function listening(): Promise<FakeDaemon> {
 	return open;
 }
 
+/** The build sits under the test's folder, so what the checkout last built never decides a test. */
 function mounted(): FakePi {
 	const fake = fakePi();
 	createApp(fake.pi, { name: "test", settingsPath: join(root, "settings.json") })
-		.use(remote)
+		.use(remoteFeature({ dist: join(root, "dist") }))
 		.build();
 	return fake;
 }
@@ -93,8 +95,13 @@ function entries(count: number): Entry[] {
 /** Whether a run is in flight in the fake session, which is what a follow-up waits for. */
 let running = false;
 
-function session(kept: Entry[] = entries(2), mode = "tui", branch: Entry[] = kept) {
-	const ctx = fakeContext([], mode === "tui", {
+function session(
+	kept: Entry[] = entries(2),
+	mode = "tui",
+	branch: Entry[] = kept,
+	notes: string[] = [],
+) {
+	const ctx = fakeContext(notes, mode === "tui", {
 		mode,
 		cwd: "/work",
 		isIdle: () => !running,
@@ -150,6 +157,19 @@ function types(daemon: FakeDaemon): string[] {
 }
 
 describe("the bridge", () => {
+	test("a source ahead of its build announces the build, so the daemon is not retired for one that is not there", async () => {
+		mkdirSync(join(root, "dist"), { recursive: true });
+		writeFileSync(join(root, "dist", "version.json"), JSON.stringify({ version: "0.0.1" }));
+		const daemon = await listening();
+		const fake = mounted();
+		const notes: string[] = [];
+		await start(fake, session(entries(2), "tui", entries(2), notes));
+		await until(() => daemon.received.length > 0);
+		expect(daemon.received[0]).toMatchObject({ kind: "hello", data: { version: "0.0.1" } });
+		expect(JSON.parse(readFileSync(join(root, "current.json"), "utf8")).version).toBe("0.0.1");
+		expect(notes.join("\n")).toContain("run `bun run --cwd packages/remote build`");
+	});
+
 	test("a session in a terminal writes the launcher, says it is live, then sends an opening", async () => {
 		const daemon = await listening();
 		const fake = mounted();
