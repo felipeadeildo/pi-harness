@@ -1,6 +1,6 @@
 {
-	"version": "2.1.332",
-	"userAgent": "claude-cli/2.1.332 (external, cli)",
+	"version": "2.1.336",
+	"userAgent": "claude-cli/2.1.336 (external, cli)",
 	"entrypoint": "cli",
 	"identity": "You are Claude Code, Anthropic's official CLI for Claude.",
 	"system": [
@@ -280,10 +280,28 @@
 			"description": "Travels with `safeguards`."
 		},
 		{
+			"name": "dangerous_tool_use_20261015",
+			"header": "dangerous-tool-use-2026-10-15",
+			"turn": false,
+			"description": "Nothing in this build says what it does."
+		},
+		{
+			"name": "dangerous_tool_use_classifier_tool_calls",
+			"header": "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+			"turn": false,
+			"description": "Nothing in this build says what it does."
+		},
+		{
 			"name": "subagent_review",
 			"header": "subagent-review-2026-11-17",
 			"turn": false,
 			"description": "Only on the auto mode's safety review of what a subagent did and reported, so a reply is unaffected."
+		},
+		{
+			"name": "evaluate_safeguards",
+			"header": "evaluate-safeguards-2026-11-21-grffcm",
+			"turn": false,
+			"description": "Nothing in this build says what it does."
 		},
 		{
 			"name": "thinking_display_updates",
