@@ -4,15 +4,21 @@ Every `@adeildo/` package in this repository shares one version, one tag and thi
 
 ## [7.3.0](https://github.com/felipeadeildo/pi-harness/compare/v7.2.0...v7.3.0) (2026-12-04)
 
+The footer's cost now counts the model calls the harness makes on the side: the permission judge and the bids on a request to everyone. Run `pi update` to get it. This release needs pi 1.8.0 or newer, which added the API it records them with.
 
-### Features
+### The cost of the judge and of a bid
 
-* the session's cost counts the judge's and the bids' model calls ([#504](https://github.com/felipeadeildo/pi-harness/issues/504)) ([83a074d](https://github.com/felipeadeildo/pi-harness/commit/83a074d23b39f3bc979ec2f64b794026b60bf37a))
+Each call the permission judge makes is recorded in the session, a failed one too, and a verdict read from its cache costs nothing. Each model a session asks while bidding on an `@anyone` request is recorded the same way. Both show in the footer's cost and in pi's `/session`, as `judge` and `bid`. The compaction summary already counted, on its own entry. ([#504](https://github.com/felipeadeildo/pi-harness/pull/504))
 
+### Typing in the settings search
 
-### Bug Fixes
+In tmux, xterm, VS Code, GNOME Terminal and Apple Terminal, the search of the settings screen took no uppercase letters, `"` or `:`, because those terminals send them as xterm `modifyOtherKeys`. It reads them now, as pi's own dialogs do since 1.8.0, and Shift+Backspace erases there as Backspace does. ([#503](https://github.com/felipeadeildo/pi-harness/pull/503))
 
-* **kit:** the settings search takes shifted keys and shift+backspace in tmux and xterm ([#503](https://github.com/felipeadeildo/pi-harness/issues/503)) ([6b2ca9a](https://github.com/felipeadeildo/pi-harness/commit/6b2ca9aad16461d5b0b0325ff300ec37bb8fafdd))
+### pi 1.8.0 and Claude Code 2.1.336
+
+The harness is built and tested against pi 1.8.0; none of its breaking changes, the shell on Windows, where `/new` saves an opened session, the renamed OpenRouter image API, touches what the harness does. ([#502](https://github.com/felipeadeildo/pi-harness/pull/502))
+
+Requests on a Claude plan go out as Claude Code 2.1.336. ([#501](https://github.com/felipeadeildo/pi-harness/pull/501))
 
 ## [7.2.0](https://github.com/felipeadeildo/pi-harness/compare/v7.1.1...v7.2.0) (2026-11-29)
 
