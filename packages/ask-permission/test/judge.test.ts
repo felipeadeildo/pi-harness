@@ -6,7 +6,7 @@ import type {
 	ClassifierModel,
 	ClassifierResult,
 } from "@earendil-works/pi-ai";
-import type { ExtensionContext, ModelRegistry } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, ModelRegistry, UsageRecord } from "@earendil-works/pi-coding-agent";
 
 import { DEFAULT_CONFIG, type PermissionConfig } from "#core/config/schema.ts";
 import { createJudgeBackend, findClassifier, toAnswers } from "#core/judge/classifier.ts";
@@ -322,10 +322,35 @@ describe("toAnswers", () => {
 });
 
 describe("createJudgeBackend", () => {
-	function assess(registry: ModelRegistry, judge: Partial<JudgeConfig> = {}, signal?: AbortSignal) {
-		const backend = createJudgeBackend({ ...defaultJudge(), timeoutMs: 1000, ...judge }, registry);
+	function assess(
+		registry: ModelRegistry,
+		judge: Partial<JudgeConfig> = {},
+		signal?: AbortSignal,
+		paid?: (record: UsageRecord) => void,
+	) {
+		const backend = createJudgeBackend(
+			{ ...defaultJudge(), timeoutMs: 1000, ...judge },
+			registry,
+			paid,
+		);
 		return backend.assess(judgeInput(), signal ?? new AbortController().signal);
 	}
+
+	test("hands what each call cost to the session, a failed call included", async () => {
+		const usage = { input: 300, output: 12, cost: { total: 0.002 } } as NonNullable<
+			ClassifierResult["usage"]
+		>;
+		const records: UsageRecord[] = [];
+		const answered = fakeRegistry({ classify: async () => ({ usage }) });
+		await assess(answered, {}, undefined, (record) => records.push(record));
+		const failed = fakeRegistry({ classify: async () => ({ usage, stopReason: "error" }) });
+		await expect(
+			assess(failed, {}, undefined, (record) => records.push(record)),
+		).rejects.toMatchObject({ code: "model-error" });
+
+		const record = { kind: "judge", provider: "typesafe", model: "jev-latest", usage };
+		expect(records).toEqual([record, record]);
+	});
 
 	test("defaults to TypeSafe's Jev", () => {
 		expect(defaultJudge().model).toBe("typesafe/jev-latest");
@@ -673,6 +698,30 @@ describe("judgeGate", () => {
 			onStatus: () => {},
 		});
 		expect(outcome).toBeUndefined();
+	});
+
+	test("the session pays for the judge's call once, and a cached verdict costs nothing", async () => {
+		const usage = { input: 300, output: 12, cost: { total: 0.002 } } as NonNullable<
+			ClassifierResult["usage"]
+		>;
+		const records: UsageRecord[] = [];
+		const cache = new Map<string, NonNullable<Awaited<ReturnType<typeof judgeGate>>>>();
+		const run = () =>
+			judgeGate({
+				config: askConfig(),
+				ctx: fakeContext(fakeRegistry({ classify: async () => ({ usage }) })),
+				toolName: "bash",
+				target,
+				rawInput: {},
+				cache,
+				onStatus: () => {},
+				paid: (record) => records.push(record),
+			});
+
+		await run();
+		await run();
+
+		expect(records).toEqual([{ kind: "judge", provider: "typesafe", model: "jev-latest", usage }]);
 	});
 
 	test("asks the classifier, reports status, and caches a clean verdict", async () => {

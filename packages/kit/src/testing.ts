@@ -14,6 +14,7 @@ import {
 	type ToolDefinition,
 	type ToolInfo,
 	type ToolRendererResolver,
+	type UsageRecord,
 } from "@earendil-works/pi-coding-agent";
 
 import type { FeatureScope, ScreenEntry, ScreenGroup } from "./app/feature.ts";
@@ -47,6 +48,7 @@ export interface FakePi {
 	messageRenderers: Map<string, MessageRenderer>;
 	toolRenderers: ToolRendererResolver[];
 	entries: { customType: string; data: unknown }[];
+	usage: UsageRecord[];
 	messages: unknown[];
 	userMessages: unknown[];
 	sessionName: string | undefined;
@@ -73,6 +75,7 @@ export function fakePi(bus: EventBus = createEventBus()): FakePi {
 		messageRenderers: new Map(),
 		toolRenderers: [],
 		entries: [],
+		usage: [],
 		messages: [],
 		userMessages: [],
 		sessionName: undefined,
@@ -116,6 +119,7 @@ export function fakePi(bus: EventBus = createEventBus()): FakePi {
 			void fake.toolRenderers.push(resolver),
 		appendEntry: (customType: string, data?: unknown) =>
 			void fake.entries.push({ customType, data }),
+		appendUsage: (record: UsageRecord) => void fake.usage.push(record),
 		sendMessage: (message: unknown) => void fake.messages.push(message),
 		sendUserMessage: (content: unknown) => void fake.userMessages.push(content),
 		setSessionName: (name: string) => void (fake.sessionName = name),

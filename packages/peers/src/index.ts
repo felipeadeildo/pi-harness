@@ -164,7 +164,13 @@ export const peers = defineFeature({
 				const ctx = session;
 				if (ctx === undefined) return { fit: 0.5, reason: "" };
 				const models = modelsFor(model.get(scope), ctx.modelRegistry, ctx.model);
-				return fitFor(ctx.modelRegistry, models, request, me, signal);
+				return fitFor(ctx.modelRegistry, models, request, me, signal, (record) => {
+					try {
+						scope.appendUsage(record);
+					} catch {
+						// A reload during the bid leaves the last session's scope, and that session is gone.
+					}
+				});
 			},
 			changed: () => {
 				for (const redraw of rows.values()) redraw();
