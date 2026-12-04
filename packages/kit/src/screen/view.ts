@@ -1,7 +1,8 @@
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import {
 	type Component,
-	decodeKittyPrintable,
+	decodePrintableKey,
+	getKeybindings,
 	Input,
 	matchesKey,
 	stripTerminalSequences,
@@ -158,7 +159,7 @@ export class ScreenView implements Component {
 			if (row !== undefined) this.#activate(row);
 		} else if (matchesKey(data, "delete")) {
 			if (row !== undefined) this.#unset(row);
-		} else if (matchesKey(data, "backspace")) {
+		} else if (getKeybindings().matches(data, "tui.editor.deleteCharBackward")) {
 			if (model.searching) model.setQuery(model.query.slice(0, -1));
 		} else if (matchesKey(data, "space") && !model.searching) {
 			if (row !== undefined) this.#cycle(row);
@@ -831,8 +832,8 @@ function parseInput(
 }
 
 function printable(data: string): string | undefined {
-	const kitty = decodeKittyPrintable(data);
-	if (kitty !== undefined) return kitty;
+	const decoded = decodePrintableKey(data);
+	if (decoded !== undefined) return decoded;
 	if (data.length === 1 && data >= " " && data !== "\u007f") return data;
 	return undefined;
 }

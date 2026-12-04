@@ -567,6 +567,17 @@ describe("the screen view", () => {
 		expect(results).toEqual([{ kind: "close" }]);
 	});
 
+	test("the search takes shifted keys and shift+backspace from modifyOtherKeys and the kitty protocol", async () => {
+		const { screen, model } = await view();
+		screen.handleInput("\u001b[27;2;71~");
+		screen.handleInput("\u001b[65;2u");
+		screen.handleInput("u");
+		expect(model.query).toBe("GAu");
+		screen.handleInput("\u001b[27;2;127~");
+		screen.handleInput("\u001b[127;2u");
+		expect(model.query).toBe("G");
+	});
+
 	test("enter on a number opens an input that checks what is typed", async () => {
 		const { screen, model, text } = await view();
 		expect(model.selected()?.row.id).toBe("look.gauge");
