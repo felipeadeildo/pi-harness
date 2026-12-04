@@ -4,7 +4,7 @@
 // and it refuses newer models to a version it considers too old. `turn` marks the features a turn
 // of Claude Code's TUI asks for, which is the side the settings screen offers.
 
-export const CLAUDE_CODE_VERSION = "2.1.332";
+export const CLAUDE_CODE_VERSION = "2.1.336";
 
 export const CLAUDE_CODE_FEATURES = [
 	{
@@ -268,11 +268,29 @@ export const CLAUDE_CODE_FEATURES = [
 		description: "Travels with `safeguards`.",
 	},
 	{
+		name: "dangerous_tool_use_20261015",
+		header: "dangerous-tool-use-2026-10-15",
+		turn: false,
+		description: "Nothing in this build says what it does.",
+	},
+	{
+		name: "dangerous_tool_use_classifier_tool_calls",
+		header: "dangerous-tool-use-classifier-tool-calls-2026-11-23",
+		turn: false,
+		description: "Nothing in this build says what it does.",
+	},
+	{
 		name: "subagent_review",
 		header: "subagent-review-2026-11-17",
 		turn: false,
 		description:
 			"Only on the auto mode's safety review of what a subagent did and reported, so a reply is unaffected.",
+	},
+	{
+		name: "evaluate_safeguards",
+		header: "evaluate-safeguards-2026-11-21-grffcm",
+		turn: false,
+		description: "Nothing in this build says what it does.",
 	},
 	{
 		name: "thinking_display_updates",
