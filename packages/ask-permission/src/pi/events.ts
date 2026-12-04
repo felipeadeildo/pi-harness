@@ -304,6 +304,7 @@ async function runJudge(
 		intent: intentFor(ctx),
 		cache: state.judgeCache,
 		onStatus: (status) => ctx.ui.setStatus(JUDGE_STATUS, status),
+		paid: (record) => scope.appendUsage(record),
 	});
 	if (!outcome) {
 		showRuling(scope, state, toolCallId);

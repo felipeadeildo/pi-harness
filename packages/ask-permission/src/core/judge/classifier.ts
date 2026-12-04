@@ -4,7 +4,7 @@ import type {
 	ClassifierModel,
 	ClassifierResult,
 } from "@earendil-works/pi-ai";
-import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
+import type { ModelRegistry, UsageRecord } from "@earendil-works/pi-coding-agent";
 
 import type { JudgeConfig } from "#core/judge/config.ts";
 import { buildJudgeQuestions, buildJudgeState } from "#core/judge/request.ts";
@@ -17,7 +17,12 @@ import {
 	type JudgeUsage,
 } from "#core/judge/types.ts";
 
-export function createJudgeBackend(config: JudgeConfig, registry: ModelRegistry): JudgeBackend {
+/** `paid` hears every call that reports usage, the failed ones included. */
+export function createJudgeBackend(
+	config: JudgeConfig,
+	registry: ModelRegistry,
+	paid?: (record: UsageRecord) => void,
+): JudgeBackend {
 	const { model: reference, timeoutMs } = config;
 
 	return {
@@ -40,6 +45,8 @@ export function createJudgeBackend(config: JudgeConfig, registry: ModelRegistry)
 				{ signal: AbortSignal.any([signal, timeout]), maxRetryDelayMs: timeoutMs },
 			);
 
+			if (result.usage)
+				paid?.({ kind: "judge", provider: model.provider, model: model.id, usage: result.usage });
 			if (signal.aborted) throw signal.reason ?? new Error("aborted");
 			if (result.stopReason !== "stop") {
 				if (timeout.aborted) {

@@ -1,4 +1,4 @@
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, UsageRecord } from "@earendil-works/pi-coding-agent";
 
 import type { PermissionConfig } from "#core/config/schema.ts";
 import { createJudgeBackend } from "#core/judge/classifier.ts";
@@ -19,6 +19,8 @@ export interface JudgeGateOptions {
 	cache: Map<string, JudgeOutcome>;
 
 	onStatus: (status: string | undefined) => void;
+	/** What each call to the judge's model cost, for the session's totals. */
+	paid?: (record: UsageRecord) => void;
 }
 
 export async function judgeGate(options: JudgeGateOptions): Promise<JudgeOutcome | undefined> {
@@ -42,7 +44,7 @@ export async function judgeGate(options: JudgeGateOptions): Promise<JudgeOutcome
 		if (cached) return cached;
 	}
 
-	const backend = createJudgeBackend(config.judge, ctx.modelRegistry);
+	const backend = createJudgeBackend(config.judge, ctx.modelRegistry, options.paid);
 
 	options.onStatus(`judge: considering ${toolName}`);
 	let outcome: JudgeOutcome;
