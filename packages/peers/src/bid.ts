@@ -1,7 +1,7 @@
 // How well this session fits a request to everyone, judged by a small model from what the session
 // is doing and what it touched. The agent itself is never interrupted to bid.
 import type { Api, Model, Tool } from "@earendil-works/pi-ai";
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, UsageRecord } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 import type { Peer } from "./folder.ts";
@@ -35,6 +35,7 @@ export async function fitFor(
 	request: string,
 	me: Peer,
 	signal: AbortSignal,
+	paid: (record: UsageRecord) => void,
 ): Promise<Fit> {
 	const content = [`Request: ${request}`, "", aboutSession(me)].join("\n");
 	for (const model of models) {
@@ -51,6 +52,8 @@ export async function fitFor(
 			)
 			.result()
 			.catch(() => undefined);
+		if (reply !== undefined)
+			paid({ kind: "bid", provider: reply.provider, model: reply.model, usage: reply.usage });
 		if (signal.aborted) return NO_MODEL;
 		const call = reply?.content.find((part) => part.type === "toolCall" && part.name === TOOL);
 		if (call?.type !== "toolCall") continue;
