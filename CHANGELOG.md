@@ -2,6 +2,18 @@
 
 Every `@adeildo/` package in this repository shares one version, one tag and this changelog. The entries below 4.0.0 are from before, when `pi-ask-permission` was the only package.
 
+## [7.3.0](https://github.com/felipeadeildo/pi-harness/compare/v7.2.0...v7.3.0) (2026-12-04)
+
+
+### Features
+
+* the session's cost counts the judge's and the bids' model calls ([#504](https://github.com/felipeadeildo/pi-harness/issues/504)) ([83a074d](https://github.com/felipeadeildo/pi-harness/commit/83a074d23b39f3bc979ec2f64b794026b60bf37a))
+
+
+### Bug Fixes
+
+* **kit:** the settings search takes shifted keys and shift+backspace in tmux and xterm ([#503](https://github.com/felipeadeildo/pi-harness/issues/503)) ([6b2ca9a](https://github.com/felipeadeildo/pi-harness/commit/6b2ca9aad16461d5b0b0325ff300ec37bb8fafdd))
+
 ## [7.2.0](https://github.com/felipeadeildo/pi-harness/compare/v7.1.1...v7.2.0) (2026-11-29)
 
 When Exa fails or misses the question, web search now goes on to OpenAI on your ChatGPT plan, and a classifier decides when a search missed. Run `pi update` to get it. Your next session moves a search routing the harness wrote before to the new one, and leaves one you changed as it is. Like 7.1.1, this release needs pi 1.6.1 or newer.
