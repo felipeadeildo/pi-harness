@@ -2,7 +2,7 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { type Color, colorToHex, type RgbColor, type TerminalColors } from "@earendil-works/pi-tui";
 
-export type ThemeColors = Pick<Theme, "colors" | "getFgAnsi" | "fg">;
+export type ThemeColors = Pick<Theme, "appearance" | "colors" | "getFgAnsi" | "fg">;
 
 /** The `--pele-*` variables a diagram is drawn with, by name without the prefix. */
 export type PeleColors = Record<string, string>;
@@ -26,16 +26,14 @@ const ROLES: Record<string, ThemeColor> = {
 
 /**
  * Nodes and lanes keep the terminal's own background, since the harness paints none. Labels over a
- * line are cut out in the background the terminal reported, or a guess from the text's lightness.
- * A token the theme leaves to the terminal (its default color, a faint one, an ANSI index) comes as
- * pi resolves it, with the palette the terminal reported for the ANSI colors.
+ * line are cut out in the background the terminal reported, or in black or white by the theme's
+ * appearance. Each token has the color pi resolves for it, and an ANSI color is the terminal's own.
  */
 export function peleColors(theme: ThemeColors, terminal: TerminalColors = {}): PeleColors {
 	const colors: PeleColors = {};
 	for (const [name, role] of Object.entries(ROLES))
 		colors[name] = toHex(theme.colors[role], terminal.palette);
-	const dark = luminance(colors.fg ?? "#000000") > 0.5;
-	colors.bg = terminal.background ? rgbHex(terminal.background) : dark ? "#000000" : "#ffffff";
+	colors.bg = terminal.background ? rgbHex(terminal.background) : guessedBackground(theme);
 	colors.surface = "transparent";
 	colors["surface-alt"] = "transparent";
 	return colors;
@@ -50,10 +48,6 @@ function rgbHex(color: RgbColor): string {
 	return colorToHex({ kind: "rgb", ...color });
 }
 
-function luminance(color: string): number {
-	const value = Number.parseInt(color.slice(1), 16);
-	const red = (value >> 16) & 255;
-	const green = (value >> 8) & 255;
-	const blue = value & 255;
-	return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+function guessedBackground(theme: ThemeColors): string {
+	return theme.appearance === "dark" ? "#000000" : "#ffffff";
 }
