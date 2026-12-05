@@ -6,6 +6,7 @@ import type {
 	ExtensionAPI,
 	MarkdownTransformer,
 } from "@earendil-works/pi-coding-agent";
+import { Theme } from "@earendil-works/pi-coding-agent";
 import {
 	type ImageProtocol,
 	Markdown,
@@ -14,7 +15,7 @@ import {
 } from "@earendil-works/pi-tui";
 
 import { darkTheme } from "../../kit/src/dark-theme.ts";
-import { ansiToHex, peleColors } from "../src/colors.ts";
+import { peleColors } from "../src/colors.ts";
 import { draw, withColors } from "../src/draw.ts";
 import { monoFont } from "../src/font.ts";
 import piDiagrams, { diagramTransformer } from "../src/index.ts";
@@ -153,17 +154,40 @@ describe("the picture", () => {
 describe("the colors", () => {
 	test("come from the theme, with the background the terminal reported", () => {
 		const colors = peleColors(theme, { background: { r: 16, g: 16, b: 20 } });
-		expect(colors.fg).toBe(ansiToHex(theme.getFgAnsi("text")) ?? "");
-		expect(colors.line).toBe(ansiToHex(theme.getFgAnsi("accent")) ?? "");
+		expect(colors.fg).toBe("#dee0e1");
+		expect(colors.line).toBe("#a798d7");
 		expect(colors.bg).toBe("#101014");
 		expect(colors.surface).toBe("transparent");
 	});
 
-	test("read truecolor and the 256-color palette", () => {
-		expect(ansiToHex("\x1b[38;2;167;152;215m")).toBe("#a798d7");
-		expect(ansiToHex("\x1b[38;5;196m")).toBe("#ff0000");
-		expect(ansiToHex("\x1b[38;5;244m")).toBe("#808080");
-		expect(ansiToHex("\x1b[39m")).toBeUndefined();
+	// The system theme on a terminal that reported no colors to pi.
+	const terminalTheme = (() => {
+		const tokens = Object.keys(theme.colors);
+		const fg: Record<string, string | number> = { accent: 5 };
+		const bg: Record<string, string> = {};
+		for (const token of tokens)
+			if (token.endsWith("Bg")) bg[token] = "";
+			else fg[token] ??= "";
+		return new Theme(
+			fg as ConstructorParameters<typeof Theme>[0],
+			bg as ConstructorParameters<typeof Theme>[1],
+			"256color",
+			{ appearance: "dark", dim: ["muted", "borderMuted"] },
+		);
+	})();
+
+	test("of a theme left to the terminal, read as pi resolves them", () => {
+		const colors = peleColors(terminalTheme);
+		expect(colors.fg).toBe("#e5e5e7");
+		expect(colors.border).not.toBe(colors.fg);
+		expect(colors.line).toBe("#800080");
+		expect(colors.bg).toBe("#000000");
+	});
+
+	test("take an ANSI color from the palette the terminal reported", () => {
+		const palette = Array.from({ length: 16 }, (_, index) => ({ r: index, g: index, b: index }));
+		palette[5] = { r: 167, g: 152, b: 215 };
+		expect(peleColors(terminalTheme, { palette }).line).toBe("#a798d7");
 	});
 
 	test("replace every CSS variable, nested ones too, since resvg reads none", () => {
