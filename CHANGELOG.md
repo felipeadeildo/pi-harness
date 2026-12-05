@@ -4,10 +4,15 @@ Every `@adeildo/` package in this repository shares one version, one tag and thi
 
 ## [7.3.1](https://github.com/felipeadeildo/pi-harness/compare/v7.3.0...v7.3.1) (2026-12-05)
 
+Diagrams are legible again with pi's `system` theme. Run `pi update` to get it.
 
-### Bug Fixes
+### Diagram labels with the system theme
 
-* **diagrams:** read the theme's resolved colors, so the system theme draws legible labels ([#509](https://github.com/felipeadeildo/pi-harness/issues/509)) ([fca3158](https://github.com/felipeadeildo/pi-harness/commit/fca3158862de3a28c446566d8e97c1df59f5d393))
+With pi's `system` theme, which is the default, the labels of a diagram drawn as a picture came out near black. On a dark terminal they could not be read. The diagrams now take each color as pi resolves it: the terminal's default color for the text, faint colors mixed toward the background, and ANSI colors from the palette the terminal reports. ([#509](https://github.com/felipeadeildo/pi-harness/pull/509))
+
+### Claude Code 2.1.337
+
+Requests on a Claude plan go out as Claude Code 2.1.337. ([#508](https://github.com/felipeadeildo/pi-harness/pull/508))
 
 ## [7.3.0](https://github.com/felipeadeildo/pi-harness/compare/v7.2.0...v7.3.0) (2026-12-04)
 
