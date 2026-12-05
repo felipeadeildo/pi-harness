@@ -2,6 +2,13 @@
 
 Every `@adeildo/` package in this repository shares one version, one tag and this changelog. The entries below 4.0.0 are from before, when `pi-ask-permission` was the only package.
 
+## [7.3.1](https://github.com/felipeadeildo/pi-harness/compare/v7.3.0...v7.3.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **diagrams:** read the theme's resolved colors, so the system theme draws legible labels ([#509](https://github.com/felipeadeildo/pi-harness/issues/509)) ([fca3158](https://github.com/felipeadeildo/pi-harness/commit/fca3158862de3a28c446566d8e97c1df59f5d393))
+
 ## [7.3.0](https://github.com/felipeadeildo/pi-harness/compare/v7.2.0...v7.3.0) (2026-12-04)
 
 The footer's cost now counts the model calls the harness makes on the side: the permission judge and the bids on a request to everyone. Run `pi update` to get it. This release needs pi 1.8.0 or newer, which added the API it records them with.
