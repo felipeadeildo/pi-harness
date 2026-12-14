@@ -4,7 +4,7 @@
 // and it refuses newer models to a version it considers too old. `turn` marks the features a turn
 // of Claude Code's TUI asks for, which is the side the settings screen offers.
 
-export const CLAUDE_CODE_VERSION = "2.1.337";
+export const CLAUDE_CODE_VERSION = "2.1.346";
 
 export const CLAUDE_CODE_FEATURES = [
 	{
@@ -91,19 +91,6 @@ export const CLAUDE_CODE_FEATURES = [
 		turn: true,
 		description:
 			"Anthropic's own API only. Changes what the cache covers, and nothing in the request itself.",
-	},
-	{
-		name: "prompt_caching_evict",
-		header: "prompt-caching-evict-2026-05-12",
-		turn: false,
-		description: "Travels with `evict_on_complete`, which pi never sends.",
-	},
-	{
-		name: "cache_keepalive",
-		header: "cache-keepalive-2026-09-03",
-		turn: false,
-		description:
-			"Used on the call that keeps a cached conversation alive, not on a request for a reply.",
 	},
 	{
 		name: "extended_cache_ttl",
