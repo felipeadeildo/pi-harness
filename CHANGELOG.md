@@ -4,10 +4,13 @@ Every `@adeildo/` package in this repository shares one version, one tag and thi
 
 ## [7.3.2](https://github.com/felipeadeildo/pi-harness/compare/v7.3.1...v7.3.2) (2026-12-14)
 
+Built and tested against pi 1.10.0, and requests on a Claude plan go out as Claude Code 2.1.346. Run `pi update` to get it. The release needs no newer pi than 7.3.1 did.
 
-### Dependencies
+### pi 1.10.0 and Claude Code 2.1.346
 
-* pi 1.10.0 and Claude Code 2.1.346 ([#516](https://github.com/felipeadeildo/pi-harness/issues/516)) ([fe9f324](https://github.com/felipeadeildo/pi-harness/commit/fe9f324fd53c5ecf083a4b828b3dadf3f384045c))
+The harness is built and tested against pi 1.10.0. Nothing in 1.9.0 to 1.10.0 needed a change, including the `reachesTools` of codemode, which now returns no tools: no piece registers tools late.
+
+Requests on a Claude plan go out as Claude Code 2.1.346, with the same betas on a turn as 2.1.337. `prompt-caching-evict-2026-05-12` and `cache-keepalive-2026-09-03` are not in that build, so the settings no longer offer them. ([#516](https://github.com/felipeadeildo/pi-harness/pull/516))
 
 ## [7.3.1](https://github.com/felipeadeildo/pi-harness/compare/v7.3.0...v7.3.1) (2026-12-05)
 
