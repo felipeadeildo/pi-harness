@@ -2,6 +2,13 @@
 
 Every `@adeildo/` package in this repository shares one version, one tag and this changelog. The entries below 4.0.0 are from before, when `pi-ask-permission` was the only package.
 
+## [7.3.2](https://github.com/felipeadeildo/pi-harness/compare/v7.3.1...v7.3.2) (2026-12-14)
+
+
+### Dependencies
+
+* pi 1.10.0 and Claude Code 2.1.346 ([#516](https://github.com/felipeadeildo/pi-harness/issues/516)) ([fe9f324](https://github.com/felipeadeildo/pi-harness/commit/fe9f324fd53c5ecf083a4b828b3dadf3f384045c))
+
 ## [7.3.1](https://github.com/felipeadeildo/pi-harness/compare/v7.3.0...v7.3.1) (2026-12-05)
 
 Diagrams are legible again with pi's `system` theme. Run `pi update` to get it.
