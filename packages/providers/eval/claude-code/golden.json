@@ -1,6 +1,6 @@
 {
-	"version": "2.1.337",
-	"userAgent": "claude-cli/2.1.337 (external, cli)",
+	"version": "2.1.346",
+	"userAgent": "claude-cli/2.1.346 (external, cli)",
 	"entrypoint": "cli",
 	"identity": "You are Claude Code, Anthropic's official CLI for Claude.",
 	"system": [
@@ -110,18 +110,6 @@
 			"header": "prompt-caching-scope-2026-01-05",
 			"turn": true,
 			"description": "Anthropic's own API only. Changes what the cache covers, and nothing in the request itself."
-		},
-		{
-			"name": "prompt_caching_evict",
-			"header": "prompt-caching-evict-2026-05-12",
-			"turn": false,
-			"description": "Travels with `evict_on_complete`, which pi never sends."
-		},
-		{
-			"name": "cache_keepalive",
-			"header": "cache-keepalive-2026-09-03",
-			"turn": false,
-			"description": "Used on the call that keeps a cached conversation alive, not on a request for a reply."
 		},
 		{
 			"name": "extended_cache_ttl",
