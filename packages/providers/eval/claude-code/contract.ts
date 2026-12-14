@@ -180,21 +180,18 @@ export async function channelVersion(channel: Channel): Promise<string> {
 	return version;
 }
 
-export async function capture(version: string, workdir: string): Promise<Contract> {
+/** `before` is the previous build's registry, which stands in when this build has none to read. */
+export async function capture(
+	version: string,
+	workdir: string,
+	before: readonly Feature[],
+): Promise<Contract> {
 	const binary = await download(version, workdir);
 	const turn = await probeTurn(binary, PROMPT);
 	const source = (await readFile(binary)).toString("latin1");
 
-	const declared = declarations(source);
-	const gated = gates(source, declared);
 	const system = blocks(turn.body.system);
-	const betas = new Set(betasOf(turn.headers));
-	const features = declared.map(({ name, header }) => ({
-		name,
-		header,
-		turn: betas.has(header),
-		description: describe(header, gated.get(header)),
-	}));
+	const features = registry(source, betasOf(turn.headers), before);
 
 	return {
 		version,
@@ -269,10 +266,54 @@ interface Declaration {
 	variable: string;
 }
 
+/**
+ * The features a build declares, with what a turn of it asked for. A build shipped as bytecode keeps
+ * its strings but not the calls pairing a name with its header, so the previous registry stands in:
+ * less the headers the build no longer carries, plus any beta its turn sends that it did not list.
+ */
+export function registry(
+	source: string,
+	betas: readonly string[],
+	before: readonly Feature[],
+): Feature[] {
+	const sent = new Set(betas);
+	const declared = declarations(source);
+	if (declared !== undefined) {
+		const gated = gates(source, declared);
+		return declared.map(({ name, header }) => ({
+			name,
+			header,
+			turn: sent.has(header),
+			description: describe(header, gated.get(header)),
+		}));
+	}
+	if (before.length === 0)
+		throw new Error("this build has no feature registry, and there is none before it to carry");
+
+	const kept = before
+		.filter((feature) => source.includes(feature.header))
+		.map((feature) => ({ ...feature, turn: sent.has(feature.header) }));
+	const listed = new Set(kept.map((feature) => feature.header));
+	const added = betas
+		.filter((header) => !listed.has(header) && !header.startsWith("x-cc-internal-"))
+		.map((header) => ({
+			name: nameOf(header),
+			header,
+			turn: true,
+			description: describe(header, undefined),
+		}));
+	return [...kept, ...added];
+}
+
+/** `context-1m-2025-08-07` is `context_1m`: the header less its date. */
+function nameOf(header: string): string {
+	return header.replace(/-\d{4}-?\d{2}-?\d{2}.*$/, "").replaceAll("-", "_");
+}
+
 /** `VAR=z("name", "header")`. The builder function's name changes between builds, so it is read off the `"claude_code"` call. */
-function declarations(source: string): Declaration[] {
+function declarations(source: string): Declaration[] | undefined {
 	const anchor = source.indexOf('"claude_code"');
-	if (anchor < 0) throw new Error("this build has no feature registry");
+	if (anchor < 0) return undefined;
 
 	const factory = /=([A-Za-z_$][\w$]*)\($/.exec(source.slice(anchor - 40, anchor))?.[1];
 	if (factory === undefined) throw new Error("this build declares its features with no call");
@@ -538,5 +579,8 @@ if (import.meta.main) {
 		},
 	});
 	const version = values.version ?? (await channelVersion(values.channel as Channel));
-	console.log(JSON.stringify(await capture(version, values.workdir), null, 2));
+	const golden = JSON.parse(
+		await readFile(join(import.meta.dir, "golden.json"), "utf-8"),
+	) as Contract;
+	console.log(JSON.stringify(await capture(version, values.workdir, golden.features), null, 2));
 }

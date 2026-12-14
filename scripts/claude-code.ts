@@ -110,8 +110,8 @@ function changes(before: Contract, after: Contract): string[] {
 
 async function bump(): Promise<void> {
 	const version = await channelVersion(CHANNEL);
-	const contract = await capture(version, join(tmpdir(), "claude-code-eval"));
 	const before = JSON.parse(readFileSync(GOLDEN, "utf-8")) as Contract;
+	const contract = await capture(version, join(tmpdir(), "claude-code-eval"), before.features);
 
 	writeFileSync(GENERATED, render(contract));
 	writeFileSync(GOLDEN, `${JSON.stringify(contract, null, 2)}\n`);
