@@ -382,10 +382,20 @@ describe("a row drawn again and again", () => {
 	test("a transcript of many calls lets go of every context but the last", () => {
 		// pi hands a new context per drawing, and each one holds the component drawn before it. A
 		// row drawn once and never again must not keep its context: a day-long transcript would.
+		const { contexts, last } = drawMany(500);
+		Bun.gc(true);
+		const kept = contexts.filter((ref) => ref.deref() !== undefined);
+		// Bun's collector scans the stack conservatively, so a stale slot may still hold the last one.
+		expect(kept.length).toBeLessThanOrEqual(1);
+		expect(last?.render(80).length).toBeGreaterThan(0);
+	});
+
+	// The rows live in this function's frame, which is gone before the test collects.
+	function drawMany(times: number) {
 		const renderers = toolRenderers(places, new Map());
 		const contexts: WeakRef<object>[] = [];
 		let last: Component | undefined;
-		for (let i = 0; i < 500; i++) {
+		for (let i = 0; i < times; i++) {
 			// The very context pi keeps referenced, not a copy: the WeakRef has to watch what the
 			// renderer was given, or a leak of 500 contexts leaves this test green.
 			const row: Record<string, unknown> = {
@@ -398,12 +408,8 @@ describe("a row drawn again and again", () => {
 			last = renderers.renderResult(sent, { expanded: false }, plain, row as never);
 			last.render(80);
 		}
-		Bun.gc(true);
-		const kept = contexts.filter((ref) => ref.deref() !== undefined);
-		// The one still in hand, and nothing else.
-		expect(kept.length).toBeLessThanOrEqual(1);
-		expect(last?.render(80).length).toBeGreaterThan(0);
-	});
+		return { contexts, last };
+	}
 
 	test("lets go of what pi handed the first drawing", () => {
 		const first: WeakRef<object>[] = [];
