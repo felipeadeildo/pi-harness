@@ -1,6 +1,6 @@
 {
-	"version": "2.1.346",
-	"userAgent": "claude-cli/2.1.346 (external, cli)",
+	"version": "2.1.353",
+	"userAgent": "claude-cli/2.1.353 (external, cli)",
 	"entrypoint": "cli",
 	"identity": "You are Claude Code, Anthropic's official CLI for Claude.",
 	"system": [
