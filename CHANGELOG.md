@@ -2,6 +2,18 @@
 
 Every `@adeildo/` package in this repository shares one version, one tag and this changelog. The entries below 4.0.0 are from before, when `pi-ask-permission` was the only package.
 
+## [7.3.3](https://github.com/felipeadeildo/pi-harness/compare/v7.3.2...v7.3.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **peers:** the agent another starts no longer dies on a leading @ ([#523](https://github.com/felipeadeildo/pi-harness/issues/523)) ([ea0482c](https://github.com/felipeadeildo/pi-harness/commit/ea0482c40e22850e2b1ef353b36129a038b703e0))
+
+
+### Dependencies
+
+* pi 1.11.0 and Claude Code 2.1.355 ([#524](https://github.com/felipeadeildo/pi-harness/issues/524)) ([a24def5](https://github.com/felipeadeildo/pi-harness/commit/a24def546538f5532454ebaea495c9137415e163))
+
 ## [7.3.2](https://github.com/felipeadeildo/pi-harness/compare/v7.3.1...v7.3.2) (2026-12-14)
 
 Built and tested against pi 1.10.0, and requests on a Claude plan go out as Claude Code 2.1.346. Run `pi update` to get it. The release needs no newer pi than 7.3.1 did.

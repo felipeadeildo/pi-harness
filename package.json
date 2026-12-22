@@ -1,6 +1,6 @@
 {
 	"name": "pi-harness",
-	"version": "7.3.2",
+	"version": "7.3.3",
 	"private": true,
 	"description": "The Pi extensions adeildo runs Pi with: one package with everything, and each piece on its own.",
 	"license": "MIT",
