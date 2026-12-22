@@ -642,7 +642,7 @@ export const peers = defineFeature({
 				: "The operator did not see this request: the permission mode let it through. It is an agent's request, not the operator's.";
 			const where =
 				room === undefined
-					? `It works in this folder too: report back to it with the peers tool.`
+					? "It works in this folder too: report back to it with the peers tool."
 					: `You share the room ${room} with ${asker}: report back there with the peers tool.`;
 			const quoted = task
 				.split("\n")
