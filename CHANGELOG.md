@@ -4,15 +4,17 @@ Every `@adeildo/` package in this repository shares one version, one tag and thi
 
 ## [7.3.3](https://github.com/felipeadeildo/pi-harness/compare/v7.3.2...v7.3.3) (2026-12-22)
 
+An agent started from another with the peers tool opens again, and the harness is built and tested against pi 1.11.0. Run `pi update` to get it. The release needs no newer pi than 7.3.2 did.
 
-### Bug Fixes
+### Agents started from another agent
 
-* **peers:** the agent another starts no longer dies on a leading @ ([#523](https://github.com/felipeadeildo/pi-harness/issues/523)) ([ea0482c](https://github.com/felipeadeildo/pi-harness/commit/ea0482c40e22850e2b1ef353b36129a038b703e0))
+An agent asked with the peers tool's `start` died as soon as it opened, and the tool said, after 20 seconds, that pi "did not reach the remote". Its first message opened with the asking agent's handle, as in `@oxpecker, an agent in …`, and pi reads a first argument that starts with `@` as a file to attach, so it exited at once. The message now opens with `From @oxpecker`. The remote also passes any first message that starts with `@` as text, so a session started from the page with one opens as well. ([#523](https://github.com/felipeadeildo/pi-harness/pull/523))
 
+### pi 1.11.0 and Claude Code 2.1.355
 
-### Dependencies
+The harness is built and tested against pi 1.11.0, and nothing in it needed a change. On pi 1.11.0, Claude Opus 5.6 and Sonnet 5.6 work on the Claude plan accounts too.
 
-* pi 1.11.0 and Claude Code 2.1.355 ([#524](https://github.com/felipeadeildo/pi-harness/issues/524)) ([a24def5](https://github.com/felipeadeildo/pi-harness/commit/a24def546538f5532454ebaea495c9137415e163))
+Requests on a Claude plan go out as Claude Code 2.1.355, with the same betas on a turn as 2.1.346. ([#524](https://github.com/felipeadeildo/pi-harness/pull/524))
 
 ## [7.3.2](https://github.com/felipeadeildo/pi-harness/compare/v7.3.1...v7.3.2) (2026-12-14)
 
