@@ -534,7 +534,7 @@ describe("an agent that starts another", () => {
 				folder: "/other",
 				by: "a",
 				prompt:
-					"@new-a, an agent in /repo, asks you what follows. The operator approved this request. You share the room other+repo with @new-a: report back there with the peers tool.\n\n> add the capacity field",
+					"From @new-a, an agent in /repo, who asks you what follows. The operator approved this request. You share the room other+repo with @new-a: report back there with the peers tool.\n\n> add the capacity field",
 			},
 		]);
 		expect(started.text).toBe(

@@ -111,7 +111,7 @@ export class Starts {
 			...(by === undefined ? [] : ["-e", `${STARTED_BY_ENV}=${by}`]),
 			prompt === undefined || prompt === ""
 				? `exec ${shellQuoted(pi)}`
-				: `exec ${shellQuoted(pi)} -- ${shellQuoted(prompt)}`,
+				: `exec ${shellQuoted(pi)} -- ${shellQuoted(asText(prompt))}`,
 		]);
 		if (ran.code === undefined) throw new Refused(503, `tmux is not installed on ${machine}`);
 		if (ran.code !== 0) throw new Error(`tmux could not start the session: ${ran.err.trim()}`);
@@ -123,6 +123,11 @@ export class Starts {
 			);
 		return session;
 	}
+}
+
+/** Pi reads an argument that starts with `@` as a file to attach, even after `--`, and exits when there is none. */
+function asText(prompt: string): string {
+	return prompt.startsWith("@") ? ` ${prompt}` : prompt;
 }
 
 /** Letters, digits, `_` and `-` only, like a terminal's name: it goes into tmux commands. */
