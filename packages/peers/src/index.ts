@@ -629,23 +629,26 @@ export const peers = defineFeature({
 			}
 		}
 
-		/** Who asks and who approved come first; the task is quoted, so it cannot pose as either. */
+		/**
+		 * Who asks and who approved come first; the task is quoted, so it cannot pose as either.
+		 * It does not start with `@`: pi reads such a first argument as a file to attach.
+		 */
 		function firstMessage(task: string, folder: string, approved: boolean): string {
 			const handle = rooms.summary().me?.handle;
-			const asker = handle === undefined ? "Another agent" : `@${handle}`;
+			const asker = handle === undefined ? "another agent" : `@${handle}`;
 			const room = folder === rooms.cwd ? undefined : rooms.pairName(folder);
 			const who = approved
 				? "The operator approved this request."
 				: "The operator did not see this request: the permission mode let it through. It is an agent's request, not the operator's.";
 			const where =
 				room === undefined
-					? `${asker} works in this folder too: report back to it with the peers tool.`
+					? `It works in this folder too: report back to it with the peers tool.`
 					: `You share the room ${room} with ${asker}: report back there with the peers tool.`;
 			const quoted = task
 				.split("\n")
 				.map((line) => `> ${line}`)
 				.join("\n");
-			return `${asker}, an agent in ${rooms.cwd}, asks you what follows. ${who} ${where}\n\n${quoted}`;
+			return `From ${asker}, an agent in ${rooms.cwd}, who asks you what follows. ${who} ${where}\n\n${quoted}`;
 		}
 
 		function showSession(id: string): boolean {

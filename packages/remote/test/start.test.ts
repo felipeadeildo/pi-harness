@@ -212,6 +212,13 @@ describe("a start from this machine's own pi", () => {
 		expect([answer.kind, answer.data]).toEqual(["reply", { machine: here, session: "s3" }]);
 	});
 
+	test("gives pi a first message that starts with @ as text, not as a file to attach", async () => {
+		const fake = fakeTmux();
+		await daemonWith({ tmux: fake.tmux, pi: "pi", waitMs: 10 });
+		await onSocket("session.start", { folder: dir, prompt: "@otter asks you this" });
+		expect(fake.args()?.at(-1)).toBe(`exec 'pi' -- ' @otter asks you this'`);
+	});
+
 	test("names the session that asked in the new pi's environment, and takes only an id there", async () => {
 		const fake = fakeTmux();
 		await daemonWith({ tmux: fake.tmux, pi: "pi", waitMs: 10 });
