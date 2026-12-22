@@ -77,7 +77,9 @@ type Term = ReturnType<typeof fakeTerminal>;
 
 /** Waits until the terminal has drawn the dialog, which opens once the reader stops typing. */
 async function drawn(term: Term, count = 1): Promise<void> {
-	for (let wait = 0; term.built < count && wait < 200; wait++) await tick();
+	// By the clock: a pause the dialog waits out takes longer than a count of ticks on a fast machine.
+	const until = Date.now() + 1_000;
+	while (term.built < count && Date.now() < until) await tick();
 	if (term.built < count) throw new Error("the dialog was not drawn");
 }
 
